@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Your cart · Sam's Shop{% endblock %}
+{% block content %}
+<section class="page-title"><p class="eyebrow">YOUR PICKS</p><h1>Your shopping cart</h1><p>A good choice, every one of them.</p></section>
+{% if error %}<div class="notice" role="alert">{{ error }}</div>{% endif %}
+{% if items %}
+<div class="cart-layout">
+  <section class="cart-panel">
+    <form action="{{ url_for('update_cart') }}" method="post">
+      {% for item in items %}
+      <article class="cart-item">
+        <div class="cart-product-icon">{{ item.product['emoji'] }}</div>
+        <div class="cart-product-copy"><h2>{{ item.product['name'] }}</h2><p>${{ '%.2f'|format(item.product['price']) }} each</p></div>
+        <label class="quantity-field">Qty <input type="number" name="quantity_{{ item.product['id'] }}" min="0" max="99" value="{{ item.quantity }}"></label>
+        <strong class="line-total">${{ '%.2f'|format(item.line_total) }}</strong>
+        <button class="text-button" type="submit" formaction="{{ url_for('remove_from_cart', product_id=item.product['id']) }}" formmethod="post">Remove</button>
+      </article>
+      {% endfor %}
+      <button class="button button-light update-button" type="submit">Update quantities</button>
+      <p class="hint">Set a quantity to 0 to remove that item.</p>
+    </form>
+  </section>
+  <aside class="checkout-card">
+    <p class="eyebrow">ORDER SUMMARY</p><div class="summary-row"><span>Subtotal</span><strong>${{ '%.2f'|format(total) }}</strong></div>
+    <div class="summary-row muted"><span>Shipping</span><span>Calculated later</span></div>
+    <div class="summary-total"><span>Total</span><strong>${{ '%.2f'|format(total) }}</strong></div>
+    <form class="checkout-form" action="{{ url_for('checkout') }}" method="post">
+      <label>Your name<input name="customer_name" autocomplete="name" required></label>
+      <label>Email address<input name="customer_email" type="email" autocomplete="email" required></label>
+      <button class="button button-dark full-width" type="submit">Place order <span>→</span></button>
+    </form>
+    <p class="checkout-note">A confirmation will appear after your order is placed.</p>
+  </aside>
+</div>
+{% else %}
+<div class="empty-state"><span>🧺</span><h2>Your cart is taking a little break.</h2><p>Find something lovely to bring home.</p><a class="button button-dark" href="{{ url_for('catalog') }}">Browse the shop <span>→</span></a></div>
+{% endif %}
+{% endblock %}

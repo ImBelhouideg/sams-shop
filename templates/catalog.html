@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Shop · Sam's Shop{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">A LITTLE SOMETHING GOOD</p>
+    <h1>Everyday favorites,<br><em>picked for you.</em></h1>
+    <p class="hero-intro">Thoughtful finds to make your day feel a little brighter.</p>
+    <a class="button button-dark" href="#products">Explore the collection <span>↓</span></a>
+  </div>
+  <div class="hero-art" aria-hidden="true"><div class="sun"></div><span class="hero-emoji">🌼</span><span class="art-caption">Good things<br>live here</span></div>
+</section>
+<section class="section-heading" id="products">
+  <div><p class="eyebrow">THE COLLECTION</p><h2>Shop the good stuff</h2></div>
+  <p>Small joys, chosen with care.</p>
+</section>
+<div class="product-grid">
+  {% for product in products %}
+  <article class="product-card">
+    <div class="product-image"><span>{{ product['emoji'] }}</span><small>NO. {{ '%02d'|format(loop.index) }}</small></div>
+    <div class="product-info">
+      <div><h3>{{ product['name'] }}</h3><p>{{ product['description'] }}</p></div>
+      <div class="product-buy"><strong>${{ '%.2f'|format(product['price']) }}</strong>
+        <form action="{{ url_for('add_to_cart', product_id=product['id']) }}" method="post"><button class="add-button" type="submit" aria-label="Add {{ product['name'] }} to cart">+</button></form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

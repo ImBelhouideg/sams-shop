@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sam's Shop{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('catalog') }}"><span class="brand-mark">S</span> Sam's Shop</a>
+    <nav><a href="{{ url_for('catalog') }}">Shop</a><a class="cart-link" href="{{ url_for('cart') }}">Your cart</a></nav>
+  </header>
+  <main class="page-shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">Little things for everyday living <span>·</span> Made with care</footer>
+</body>
+</html>

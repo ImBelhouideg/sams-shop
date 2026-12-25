@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Order confirmed · Sam's Shop{% endblock %}
+{% block content %}
+<section class="confirmation-card">
+  <div class="confirmation-check">✓</div>
+  <p class="eyebrow">THANK YOU, {{ order['customer_name']|upper }}</p>
+  <h1>Your order is in!</h1>
+  <p class="confirmation-lead">We’re getting your good things ready. A confirmation is on its way to {{ order['customer_email'] }}.</p>
+  <div class="order-reference"><span>ORDER</span><strong>#{{ order['id'] }}</strong><span>{{ order['created_at'][:10] }}</span></div>
+  <div class="confirmation-items">
+    {% for item in items %}
+    <div class="summary-row"><span>{{ item['product_name'] }} <small>× {{ item['quantity'] }}</small></span><strong>${{ '%.2f'|format(item['unit_price'] * item['quantity']) }}</strong></div>
+    {% endfor %}
+    <div class="summary-total"><span>Total</span><strong>${{ '%.2f'|format(order['total']) }}</strong></div>
+  </div>
+  <a class="button button-dark" href="{{ url_for('catalog') }}">Back to the shop <span>→</span></a>
+</section>
+{% endblock %}

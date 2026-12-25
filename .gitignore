@@ -1,0 +1,39 @@
+# Virtual environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Credentials and local secrets
+*.pem
+*.key
+*.p12
+secrets/
+credentials/
+
+# Generated test and build artifacts
+test-results/
+build/
+dist/
+*.egg-info/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
