@@ -19,6 +19,9 @@ htmlcov/
 *.sqlite3
 *.log
 
+# Generated release metadata
+.release/
+
 # Credentials and local secrets
 *.pem
 *.key

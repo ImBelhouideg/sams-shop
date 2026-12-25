@@ -1,0 +1,35 @@
+# Git and local metadata
+.git
+.gitignore
+
+# Virtual environments and Python caches
+.venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+
+# Local runtime data and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Environment and credential files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets
+credentials
+
+# Test and build output
+build
+dist
+*.egg-info
+htmlcov
+.coverage
+test-results
+
+# Documentation can remain in the build context; explicitly exclude only generated artifacts
