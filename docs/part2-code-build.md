@@ -22,13 +22,12 @@ Un scan des fichiers staged a recherché les patterns de password, secret, clé 
 
 La révision initiale a été enregistrée avant les fichiers Docker et de packaging avec le message `Preserve v0.1.0 legacy Sam Shop application`, puis taguée localement `v0.1.0-legacy`. Aucun push n'a été effectué.
 
-SHA legacy obtenu lors de l'opération :
+SHA legacy réel obtenu lors de l'opération :
 
 ```text
-89027f8 (tag: v0.1.0-legacy)
+2ecb2ad03aa9460a7119af1e11d0c24c226ee947
+v0.1.0-legacy
 ```
-
-Il sera affiché en SHA complet dans les résultats Git réels du workspace lors de la vérification finale.
 
 ## 4. Dépendances Python
 
@@ -75,7 +74,7 @@ Aucun package non lié à Flask, Gunicorn ou leurs dépendances n'est ajouté.
 - `addgroup/adduser` créent un utilisateur système non-root.
 - `chown -R appuser:appgroup /app` permet au processus non-root de créer `shop.db` et `shop.log` sous `/app` malgré les habitudes SQLite/log legacy.
 - `EXPOSE 8080` documente le port interne ; il n'ouvre pas seul le port réseau.
-- `CMD ["gunicorn", ...]` utilise le mode exec, lie Gunicorn à `0.0.0.0:8080` et démarre un seul worker.
+- `CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "app:app"]` utilise le mode exec, lie Gunicorn à `0.0.0.0:8080` et démarre un seul worker.
 
 ## 6. `.dockerignore`
 
@@ -127,7 +126,7 @@ Après commit de la partie 2, la vérification prévue clone le dépôt local da
 
 ### Tests unitaires existants
 
-Commande exécutée pendant la baseline legacy :
+Commande exécutée :
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -v
@@ -141,16 +140,51 @@ test_checkout_saves_order_and_shows_confirmation (test_app.ShopFunctionalTests.t
 test_customer_can_add_update_and_remove_cart_items (test_app.ShopFunctionalTests.test_customer_can_add_update_and_remove_cart_items) ... ok
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.778s
+Ran 3 tests in 0.549s
 
 OK
 ```
 
 Ces tests passent après la baseline legacy avec les placeholders non secrets. Le test checkout simule le délai email via `patch.object`, donc il ne mesure pas réellement le délai synchrone de cinq secondes.
 
-### Pipeline part 2
+### Dépôt Git final de la partie 2
 
-Les résultats Docker réels seront enregistrés ici après exécution du build, du démarrage du container et des tests de clone. Docker Desktop/Docker engine doit être disponible sur Windows pour que ces étapes puissent réussir.
+```text
+2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f
+```
+
+### Docker CLI
+
+```text
+Docker version 29.5.3, build d1c06ef
+Docker Compose version v5.1.4
+```
+
+### Tentative réelle de build
+
+Commande exécutée :
+
+```powershell
+.\scripts\build.ps1
+```
+
+Sortie réelle pertinente :
+
+```text
+Building image sams-shop:2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f from commit 2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: The system cannot find the specified file.
+Docker build failed.
+```
+
+La vérification Docker est donc bloquée par l'absence du daemon Docker Desktop/Linux accessible sur Windows. Il n'a pas été inventé de résultat réussi :
+
+- aucune image Docker n'a été créée par cette tentative ;
+- la taille d'image est non vérifiée ;
+- l'image ID et les labels OCI ne peuvent pas être inspectés ;
+- le non-root runtime n'a pas été vérifié au niveau process/container ;
+- Release/Run n'ont pas été exécutés ;
+- le test HTTP 8080 n'a pas été exécuté ;
+- le clone temporaire et son build/run HTTP n'ont pas été exécutés.
 
 ## 12. Sources officielles
 
