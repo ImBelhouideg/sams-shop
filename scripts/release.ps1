@@ -39,7 +39,9 @@ $release = [ordered]@{
 }
 
 $releasePath = Join-Path $ReleaseDirectory "release.json"
-$release | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $releasePath
+$tempPath = Join-Path $ReleaseDirectory ("release.{0}.tmp" -f ([guid]::NewGuid().ToString("N")))
+$release | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $tempPath
+Move-Item -Force $tempPath $releasePath
 
 Write-Host "RELEASE_FILE=$releasePath"
 Write-Host "RELEASE_IMAGE_TAG=$imageTag"
