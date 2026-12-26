@@ -1,0 +1,85 @@
+{
+  "project": "audit6c29fafe75ec3",
+  "revision": "4a5b588620cb7618f67d3faa25f57cbdd49df7c6",
+  "image": "sha256:f3a198a1bbdcb415fd78aeb5e399b2e8068f4476d5b92c346ba5326935fe439f",
+  "trials": [
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "5b1d2825db9c",
+          "f2ac9feb60c6"
+        ],
+        [
+          "06aa8c6c01ca",
+          "d7d2c564c37e"
+        ]
+      ],
+      "distribution": {
+        "d7d2c564c37e": 74,
+        "f2ac9feb60c6": 10,
+        "5b1d2825db9c": 12,
+        "06aa8c6c01ca": 84
+      },
+      "gap_ms": 266,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:24:15.533215229Z",
+      "stopped": "2026-12-26T22:24:45.092353401Z",
+      "exit": 0,
+      "gunicorn": [
+        "2026-12-26T22:24:45.046427+00:00"
+      ],
+      "diagnostics": [
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:24:44+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "3159d2f5e8d2",
+          "request_id": "06398daafe452247d0122b7e8050ae1c",
+          "correlation_id": "06398daafe452247d0122b7e8050ae1c",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.7:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.05
+        }
+      ],
+      "sample_ids": [
+        "1e0eaa55acc08606413621da731f43dd",
+        "0f3216945e73b53c49aab2dfa828054b",
+        "05476a5c19e7fafe329e83fa093e9e78",
+        "8cf54a451a81f1c68e76737653540aa9"
+      ]
+    }
+  ]
+}

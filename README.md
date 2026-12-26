@@ -66,3 +66,38 @@ $LASTEXITCODE
 ```
 
 `-DevOrder` crée une commande synthétique persistante dans shop5dev. `-InjectFailures` autorise les arrêts de processus et du broker dans un projet jetable uniquement. Sans ces options, la validation complète signale une couverture partielle. Les sondes HTTP peuvent créer des sessions et alimenter le cache. Aucun changement de données métier historiques. Les étapes sélectionnables avec `-Only` sont détaillées dans le rapport. Sorties 0 si les contrôles demandés réussissent, 1 sur erreur, 2 pour une validation partielle. Le résultat observé au facteur 9 correspond à 2.
+
+## Partie 7 — Résilience et charge
+
+[Rapport de résilience](docs/part7-resilience.md) · [Mesures k6](docs/part7-load-testing.md) · [Matrice](docs/compliance-matrix.md)
+
+Depuis la racine, utiliser Docker Desktop, docker-compose et le Python du projet. Vérifier la présence des deux images Git de référence et de correction. Les sondes de référence contrôlent également l’ID de l’image d’origine. Elles ne dépendent pas des piles de la partie 5. Réserver les ports locaux 19100–19103, 19111–19112 et 19200–19203, 19211–19212. Les tests automatisés réservent aussi 15432 et 16379. Exécuter les groupes séparément, sans chevauchement. Seules les commandes avec `--inject` provoquent des pannes, dans leur propre projet temporaire.
+
+```powershell
+$baseline = '401581faee1ce0ddbc6294d7a34d916643664f04'
+$corrected = '4a5b588620cb7618f67d3faa25f57cbdd49df7c6'
+docker pull grafana/k6:1.4.2
+docker run --rm grafana/k6:1.4.2 version
+.\.venv\Scripts\python.exe -u scripts\lab7.py --inject $baseline
+.\.venv\Scripts\python.exe -u scripts\lab7.py --inject $corrected
+.\.venv\Scripts\python.exe -u scripts\recovery7.py --inject
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\load-test.ps1 -Scenario all -VUs 25 -Seconds 10 -Orders 10 -Rate 40
+.\.venv\Scripts\python.exe scripts\checks6.py regression
+docker run --rm --network none "sams-shop:$corrected" python -m pip check
+```
+
+Pour reconstruire la version corrigée si elle manque sur une autre machine, exécuter ce bloc avant les sondes. La reconstruction peut donner un autre ID local.
+
+```powershell
+git worktree add --detach ..\shop-part7 4a5b588620cb7618f67d3faa25f57cbdd49df7c6
+Push-Location ..\shop-part7
+try { .\scripts\build.ps1 } finally { Pop-Location }
+```
+
+Exemples de mesures ciblées avec sorties horodatées dans `test-results/`, ignoré par Git. La commande de charge accepte également `-Output` avec un nouveau chemin JSON. Sortie 2 si un objectif de performance ou de complétion échoue. La cible est limitée aux services du projet isolé.
+
+```powershell
+.\scripts\load-test.ps1 -Scenario constant -Target http://nginx:8080 -VUs 10 -Seconds 10 -CatalogP95 500 -ErrorRate 0.01
+.\scripts\load-test.ps1 -Scenario scaling -VUs 25 -Rate 40 -Seconds 10
+.\scripts\load-test.ps1 -Scenario checkout -VUs 4 -Orders 10 -CheckoutP95 1000
+```

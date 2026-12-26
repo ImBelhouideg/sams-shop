@@ -1,0 +1,39 @@
+project audit6107704e70562 image sha256:f3a198a1bbdcb415fd78aeb5e399b2e8068f4476d5b92c346ba5326935fe439f
+admin migrate_completed
+admin seed_completed
+binding 19211 19211
+checkout 302 6cd29d5324014f5e9b29af6e4908631e cee04634ef43 78
+cycle 1 [5219, 3422, 4750]
+binding 19211 19211
+checkout 302 9342706dc7624bf2a960df8e790e853c 7027e92e03d4 79
+cycle 2 [6953, 2843, 4235]
+binding 19211 19211
+checkout 302 60c2734fd6574ad083e360410f4dc612 e2b863b557d8 156
+cycle 3 [7218, 4453, 5203]
+web [5219, 6953, 7218] min median max [5219, 6953, 7218]
+dispatcher [3422, 2843, 4453] min median max [2843, 3422, 4453]
+worker [4750, 4235, 5203] min median max [4235, 4750, 5203]
+checkout blocked, idle Gunicorn worker stopped
+checkout 302 e9cc6e45f85c4855bc9e643bffe78e7e e2b863b557d8 3562
+grace exit 0 survivor (200, '0549439c7f26') order ('published', 1, 'processing', 1)
+before stop 19211 ['bdd538baf1a8', 'feaaf06fe15a']
+before stop 19212 ['0549439c7f26', 'dc58d6d1662e']
+replica 180 Counter({(200, 'dc58d6d1662e'): 94, (200, '0549439c7f26'): 63, (200, 'feaaf06fe15a'): 15, (200, 'bdd538baf1a8'): 8}) gap_ms 297 duration_ms 23609
+upstream diagnostics {'Connection refused': 1, 'Connection reset': 0, 'upstream prematurely closed': 0, 'timed out': 0, 'no live upstreams': 0}
+checkout 302 ce385020e0c8430181592a9388cca50e 0549439c7f26 62
+before kill ('published', 1, 'processing', 1) 1
+kill 703 ('published', 1, 'processing', 1) 1 137
+recovered 42140 41031 ('published', 1, 'completed', 2) 0
+checkout 302 5827892802b64611bbaac20f1349ce59 0549439c7f26 172
+broker down ('pending', 0, 'pending', 0) (200, '0549439c7f26') True
+publishing ('publishing', 1, 'pending', 0)
+failed ('pending', 1, 'pending', 0)
+published 1250 ('published', 2, 'pending', 0)
+completed 16891 ('published', 2, 'completed', 1) 6 orders 6 completed
+2026-12-26T22:58:44.995955+00:00 publication_failed OperationalError 1
+2026-12-26T22:58:46.089657+00:00 publication_retry None 2
+2026-12-26T22:58:46.334739+00:00 outbox_published None 2
+2026-12-26T22:58:56.878078+00:00 notification_started None None
+2026-12-26T22:59:01.928930+00:00 notification_completed None None
+F9 PASS exit=0
+cleanup audit6107704e70562 exit=0

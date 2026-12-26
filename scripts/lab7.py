@@ -131,7 +131,6 @@ def trial(db, cookie, mode):
                   gunicorn=gunicorn, diagnostics=diag, upstream=errors,
                   sample_ids=[samples[i]["rid"] for i in (0,39,40,-1)])
     print(mode, result["success"], result["bad_gateway"], diag, errors[:1])
-    assert len(samples)==180 and recovered and preserved
     return result
 
 
@@ -163,7 +162,8 @@ def outage(service, cookie):
 
 def chaos(db, report):
     baseline = report["revision"] == lab.REV
-    path = OUT / ("part7-baseline.json" if baseline else "part7-corrected.json")
+    path = Path("test-results") / f"chaos-{report['project']}.json"
+    print("Sanitized report", path)
     checkout(proxy, add(proxy))
     completed(db, 1)
     cookie = add(proxy)
@@ -172,10 +172,22 @@ def chaos(db, report):
         for mode in ("stop","kill"):
             report["trials"].append(trial(db, cookie, mode))
             save(path, report)
+            last = report["trials"][-1]
+            assert last["attempted"] == 180 and last["recovered"] and last["preserved"]
     db.close()
     for service in ("postgres","redis"):
         report[service] = outage(service, cookie)
         save(path,report)
+        result = report[service]
+        rows = result["requests"]
+        assert result["cart"] and rows["live"]["status"] == 200
+        assert all(rows[key]["status"] == 503 for key in ("ready", "cart", "checkout"))
+        if service == "redis":
+            assert all(rows[key]["status"] == 503 for key in ("catalog", "new", "update"))
+    partial = any(t["success"] != t["attempted"] for t in report["trials"])
+    print("Replica reads", "PARTIAL" if partial else "PASS")
+    if not baseline and partial:
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

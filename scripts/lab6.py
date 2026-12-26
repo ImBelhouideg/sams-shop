@@ -99,7 +99,7 @@ def images(*names):
         assert c["Image"] == ID and c["Config"]["User"] == "appuser" and not c["Mounts"]
 
 
-def scenario(fn):
+def scenario(fn, database_port=19101):
     assert inspect(TAG)[0]["Id"] == ID
     print("project", project, "image", ID)
     with tempfile.TemporaryDirectory() as tmp:
@@ -108,7 +108,7 @@ def scenario(fn):
         services["nginx"]["volumes"] = [f"{conf.as_posix()}:/etc/nginx/nginx.conf:ro"]
         try:
             compose("up", "-d", "postgres", "redis", "broker")
-            db = wait(lambda: connect(19101))
+            db = wait(lambda: connect(database_port))
             wait(cache.ping)
             wait(broker.ping)
             admin("migrate")

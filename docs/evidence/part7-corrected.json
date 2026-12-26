@@ -1,0 +1,477 @@
+{
+  "project": "audit6e64def993e4e",
+  "revision": "4a5b588620cb7618f67d3faa25f57cbdd49df7c6",
+  "image": "sha256:f3a198a1bbdcb415fd78aeb5e399b2e8068f4476d5b92c346ba5326935fe439f",
+  "trials": [
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "54ea8dc82c5d",
+          "a6f443c68240"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "18d2d0f1dedb": 92,
+        "a6f443c68240": 12,
+        "54ea8dc82c5d": 9,
+        "e87aef6bf022": 67
+      },
+      "gap_ms": 297,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:43:05.526216359Z",
+      "stopped": "2026-12-26T22:43:35.184568885Z",
+      "exit": 0,
+      "gunicorn": [
+        "2026-12-26T22:43:35.122831+00:00"
+      ],
+      "diagnostics": [
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused",
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:43:35+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "6280ec9aab59e77b40f9a5de8790983c",
+          "correlation_id": "6280ec9aab59e77b40f9a5de8790983c",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.045
+        }
+      ],
+      "sample_ids": [
+        "d350a0e4ba6a0a915c4631e0bffdb665",
+        "ac3e62b7c6a3c60400d21e147d3e3d5f",
+        "e376241c0e163db1409aa78e2e75c6dd",
+        "bae2deee00b503b2c013cfafb5df6d9c"
+      ]
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "545fcc70943b",
+          "585b388345ae"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "585b388345ae": 8,
+        "18d2d0f1dedb": 79,
+        "545fcc70943b": 15,
+        "e87aef6bf022": 78
+      },
+      "gap_ms": 234,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:43:55.476101396Z",
+      "stopped": "2026-12-26T22:44:18.130959518Z",
+      "exit": 137,
+      "gunicorn": [],
+      "diagnostics": [
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:44:18+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "86d2054994bb3871e1b9294e2e87c419",
+          "correlation_id": "86d2054994bb3871e1b9294e2e87c419",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.075
+        }
+      ],
+      "sample_ids": [
+        "a526730cfb04e941c9da6b6ea3cb18d8",
+        "8b2bfc7d98f122e8d994be4606235042",
+        "a4e3e2976a84873ac44988bec4933642",
+        "d02c8116bdb322d32550e28768ff9994"
+      ]
+    },
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "7465e831e1b6",
+          "d57de627cffa"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "d57de627cffa": 13,
+        "18d2d0f1dedb": 91,
+        "7465e831e1b6": 9,
+        "e87aef6bf022": 67
+      },
+      "gap_ms": 359,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:44:36.490127949Z",
+      "stopped": "2026-12-26T22:44:58.142330946Z",
+      "exit": 0,
+      "gunicorn": [
+        "2026-12-26T22:44:58.069474+00:00"
+      ],
+      "diagnostics": [
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:44:57+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "2d452faa3fed4620ccfd4eb3e8733dfa",
+          "correlation_id": "2d452faa3fed4620ccfd4eb3e8733dfa",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.035
+        }
+      ],
+      "sample_ids": [
+        "c1158e61a32fefaa83f89c2e0fb28d88",
+        "11da36661e74c278266e2c7f3ea15dac",
+        "8aa680b9f95360d1dd1d330c287ac373",
+        "ea52a952aa0524bb9a2a90b9dd236162"
+      ]
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "2953ef5239f2",
+          "714b774fde30"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "714b774fde30": 12,
+        "e87aef6bf022": 85,
+        "18d2d0f1dedb": 73,
+        "2953ef5239f2": 10
+      },
+      "gap_ms": 218,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:45:17.361893207Z",
+      "stopped": "2026-12-26T22:45:39.584494619Z",
+      "exit": 137,
+      "gunicorn": [],
+      "diagnostics": [
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:45:39+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "17c05bcf762e25fa1e269920f4ba3449",
+          "correlation_id": "17c05bcf762e25fa1e269920f4ba3449",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.059
+        }
+      ],
+      "sample_ids": [
+        "559c12c0f88f8fa668c7a146af794775",
+        "d6e7d41a2277e966233adfcf27015a18",
+        "e7c5427a6f7330a5ba8d47ef67f1f460",
+        "9f30f3f25bf0384ef6e1d6b32da16ddb"
+      ]
+    },
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "bac9dee3019e",
+          "e07cfd9896ac"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "bac9dee3019e": 9,
+        "e87aef6bf022": 63,
+        "e07cfd9896ac": 13,
+        "18d2d0f1dedb": 95
+      },
+      "gap_ms": 282,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:45:56.702839949Z",
+      "stopped": "2026-12-26T22:46:20.012531127Z",
+      "exit": 0,
+      "gunicorn": [
+        "2026-12-26T22:46:19.947839+00:00"
+      ],
+      "diagnostics": [
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:46:19+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "c74065e7dd9c30459eb150924460fa8e",
+          "correlation_id": "c74065e7dd9c30459eb150924460fa8e",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.05
+        }
+      ],
+      "sample_ids": [
+        "a9be275fd618c518a31365d7347b139e",
+        "4c3c0d8be342f08eb6e7558d1ed86068",
+        "6ba8feae1b1de668e38b0b0c44ce851e",
+        "0afed9111a4b054ee9a514d48ff88b03"
+      ]
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "instances": [
+        [
+          "9aa204c4d65d",
+          "a5e7f7646e2a"
+        ],
+        [
+          "18d2d0f1dedb",
+          "e87aef6bf022"
+        ]
+      ],
+      "distribution": {
+        "a5e7f7646e2a": 13,
+        "e87aef6bf022": 80,
+        "18d2d0f1dedb": 78,
+        "9aa204c4d65d": 9
+      },
+      "gap_ms": 219,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "started": "2026-12-26T22:46:38.742909015Z",
+      "stopped": "2026-12-26T22:46:59.941623546Z",
+      "exit": 137,
+      "gunicorn": [],
+      "diagnostics": [
+        "Connection refused"
+      ],
+      "upstream": [
+        {
+          "timestamp": "2026-12-26T22:47:00+00:00",
+          "service": "nginx",
+          "event": "http_completed",
+          "instance_id": "057a686d3f63",
+          "request_id": "4111c55d5ae752b9ab490184e500ff43",
+          "correlation_id": "4111c55d5ae752b9ab490184e500ff43",
+          "up": "502, 200",
+          "peer": "172.27.0.9:8080, 172.27.0.8:8080",
+          "method": "GET",
+          "path": "/cart",
+          "status_code": 200,
+          "duration_s": 0.032
+        }
+      ],
+      "sample_ids": [
+        "9ef2b59a350c728db4f6db63a15ee225",
+        "15927f4cd5f8a7cc8e5a5b5898651ed8",
+        "f8c6dacd1e138ef8fa7a320d67cf5e8f",
+        "cdf238302e704c98dde1d93a7cfc8321"
+      ]
+    }
+  ],
+  "postgres": {
+    "requests": {
+      "live": {
+        "status": 200,
+        "ms": 16,
+        "rid": "95ecfc3c02532cdb123bac406e843032",
+        "instance": "3578e995433b"
+      },
+      "ready": {
+        "status": 503,
+        "ms": 4016,
+        "rid": "0f0478d621d5adb1e0e8915893d4fd91",
+        "instance": "18d2d0f1dedb"
+      },
+      "catalog": {
+        "status": 200,
+        "ms": 78,
+        "rid": "555720f51792b782229bf2a21ce1c67e",
+        "instance": "1dba9ad52262"
+      },
+      "new": {
+        "status": 200,
+        "ms": 15,
+        "rid": "e50640a1176efc283d81e08ecfff9ee1",
+        "instance": "e87aef6bf022"
+      },
+      "cart": {
+        "status": 503,
+        "ms": 3985,
+        "rid": "40a07602ba1ab3d41aa163f8058b6f51",
+        "instance": "1dba9ad52262"
+      },
+      "update": {
+        "status": 302,
+        "ms": 15,
+        "rid": "eb023e8a938c3c9ddadd104652d7e029",
+        "instance": "18d2d0f1dedb"
+      },
+      "checkout": {
+        "status": 503,
+        "ms": 4016,
+        "rid": "9b981043e81fd53645220412e679c089",
+        "instance": "1dba9ad52262"
+      }
+    },
+    "recovery_ms": 1109,
+    "cart": true,
+    "previous": true,
+    "new_completed": true
+  },
+  "redis": {
+    "requests": {
+      "live": {
+        "status": 200,
+        "ms": 79,
+        "rid": "b32ad03dbecf2a811dd277bdd2f62863",
+        "instance": "3578e995433b"
+      },
+      "ready": {
+        "status": 503,
+        "ms": 4031,
+        "rid": "6f71ba5dd4f0709d6b0e1d2b4c176262",
+        "instance": "e87aef6bf022"
+      },
+      "catalog": {
+        "status": 503,
+        "ms": 4015,
+        "rid": "bfc5e22b3380743ad625ecd636693e18",
+        "instance": "3578e995433b"
+      },
+      "new": {
+        "status": 503,
+        "ms": 3985,
+        "rid": "165eed3f728c22de29f8311e4b10dee0",
+        "instance": "e87aef6bf022"
+      },
+      "cart": {
+        "status": 503,
+        "ms": 4015,
+        "rid": "b982dced8292a6f21412aba4e4c0cfbc",
+        "instance": "1dba9ad52262"
+      },
+      "update": {
+        "status": 503,
+        "ms": 4079,
+        "rid": "f5946851b13d29a62b6ec1bc01e70fd6",
+        "instance": "e87aef6bf022"
+      },
+      "checkout": {
+        "status": 503,
+        "ms": 4046,
+        "rid": "d254904a9f7b8838a301cb5334551782",
+        "instance": "1dba9ad52262"
+      }
+    },
+    "recovery_ms": 985,
+    "cart": true,
+    "previous": true,
+    "new_completed": true
+  }
+}
