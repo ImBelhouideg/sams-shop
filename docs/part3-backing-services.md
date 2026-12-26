@@ -149,4 +149,13 @@ docker-compose -f compose.yaml ps
 curl.exe --fail --silent --show-error --output NUL --write-out "%{http_code}`n" http://127.0.0.1:8080/
 ```
 
-## Références officielles
+## Résultat final HEAD
+
+```text
+Commit: 19216218f451a45f083138f767d395daa016c1f6
+Image: sams-shop:19216218f451a45f083138f767d395daa016c1f6
+Image ID: sha256:fe86ac780c2f9a0ef4997382a7c14064e6a20bc5b0d7a43e37e64873b319dc4d
+Tests: 15 passed
+Compose web: HTTP 200 at http://127.0.0.1:8080/
+OCI revision: 19216218f451a45f083138f767d395daa016c1f6
+```
