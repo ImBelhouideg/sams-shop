@@ -104,7 +104,7 @@ def scenario(fn):
     print("project", project, "image", ID)
     with tempfile.TemporaryDirectory() as tmp:
         conf = Path(tmp) / "nginx.conf"
-        conf.write_text(Path("nginx.conf").read_text().replace("stderr crit;", "stderr error;"))
+        conf.write_text(run("git", "show", REV + ":nginx.conf").replace("stderr crit;", "stderr error;"))
         services["nginx"]["volumes"] = [f"{conf.as_posix()}:/etc/nginx/nginx.conf:ro"]
         try:
             compose("up", "-d", "postgres", "redis", "broker")

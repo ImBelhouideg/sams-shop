@@ -14,7 +14,7 @@ SAMPLE_PRODUCTS = [
 
 
 def seed(database_url):
-    with psycopg.connect(database_url) as connection:
+    with psycopg.connect(database_url, connect_timeout=2) as connection:
         with connection.cursor() as cursor:
             cursor.executemany("""
                 INSERT INTO products (name, description, price, emoji)

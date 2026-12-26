@@ -6,7 +6,7 @@ from psycopg.rows import dict_row
 
 @contextmanager
 def connect(database_url):
-    connection = psycopg.connect(database_url, row_factory=dict_row)
+    connection = psycopg.connect(database_url, connect_timeout=2, row_factory=dict_row)
     try:
         yield connection
     finally:
@@ -15,7 +15,7 @@ def connect(database_url):
 
 @contextmanager
 def transaction(database_url):
-    connection = psycopg.connect(database_url, row_factory=dict_row)
+    connection = psycopg.connect(database_url, connect_timeout=2, row_factory=dict_row)
     try:
         with connection:
             yield connection

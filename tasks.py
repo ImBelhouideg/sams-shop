@@ -30,7 +30,7 @@ def send_order_confirmation(self, notification_id):
     delay = int(os.environ.get("EMAIL_SIMULATION_DELAY", "5"))
 
     try:
-        with psycopg.connect(get_database_url()) as connection:
+        with psycopg.connect(get_database_url(), connect_timeout=2) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     "SELECT status FROM notifications WHERE notification_id = %s",
@@ -52,7 +52,7 @@ def send_order_confirmation(self, notification_id):
 
         time.sleep(delay)
 
-        with psycopg.connect(get_database_url()) as connection:
+        with psycopg.connect(get_database_url(), connect_timeout=2) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """UPDATE notifications
@@ -67,7 +67,7 @@ def send_order_confirmation(self, notification_id):
         emit("notification_retry", level="WARNING", error_type=type(exc).__name__, **metadata)
         retry_delay = int(os.environ.get("CELERY_TASK_RETRY_DELAY", "5"))
         try:
-            with psycopg.connect(get_database_url()) as connection:
+            with psycopg.connect(get_database_url(), connect_timeout=2) as connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
                         """UPDATE notifications

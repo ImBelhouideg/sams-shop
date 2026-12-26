@@ -10,7 +10,8 @@ class RedisCatalogCache:
         namespace_source = database_url
         namespace = hashlib.sha256(namespace_source.encode("utf-8")).hexdigest()[:16]
         self.key = f"sams-shop:{namespace}:catalog:v1"
-        self.client = redis.Redis.from_url(redis_url, decode_responses=True)
+        self.client = redis.Redis.from_url(redis_url, decode_responses=True,
+                                           socket_connect_timeout=2, socket_timeout=2)
 
     def ping(self):
         return self.client.ping()

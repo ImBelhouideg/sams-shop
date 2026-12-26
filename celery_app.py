@@ -16,7 +16,13 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     task_default_queue="sams-shop-notifications",
-    broker_transport_options={"visibility_timeout": visibility_timeout, "priority_steps": [0, 3, 6, 9]},
+    broker_transport_options={
+        "visibility_timeout": visibility_timeout,
+        "priority_steps": [0, 3, 6, 9],
+        # Kombu 5.7.0 otherwise skips nine of every ten periodic Redis sweeps.
+        "unacked_restore_interval": 10,
+        "unacked_restore_throttle": 1,
+    },
     broker_connection_timeout=5,
     broker_connection_retry=True,
     broker_connection_max_retries=10,

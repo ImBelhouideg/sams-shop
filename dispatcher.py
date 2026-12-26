@@ -22,7 +22,7 @@ signal.signal(signal.SIGINT, stop_dispatcher)
 
 
 def claim_next_event(database_url, dispatcher_id):
-    with psycopg.connect(database_url) as connection:
+    with psycopg.connect(database_url, connect_timeout=2) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
                 """SELECT event_id, notification_id, correlation_id, attempts
@@ -63,7 +63,7 @@ def publish_event(database_url, dispatcher_id):
             task_id=f"notification-{notification_id}",
             queue="sams-shop-notifications",
         )
-        with psycopg.connect(database_url) as connection:
+        with psycopg.connect(database_url, connect_timeout=2) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """UPDATE outbox_events
@@ -76,7 +76,7 @@ def publish_event(database_url, dispatcher_id):
         return True
     except Exception as exc:
         emit("publication_failed", level="ERROR", error_type=type(exc).__name__, **metadata)
-        with psycopg.connect(database_url) as connection:
+        with psycopg.connect(database_url, connect_timeout=2) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """UPDATE outbox_events
