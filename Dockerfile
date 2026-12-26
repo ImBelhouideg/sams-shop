@@ -18,6 +18,8 @@ COPY requirements.txt ./requirements.txt
 RUN python -m pip install --no-cache-dir --requirement requirements.txt
 
 COPY app.py ./app.py
+COPY config.py ./config.py
+COPY gunicorn_start.py ./gunicorn_start.py
 COPY static ./static
 COPY templates ./templates
 
@@ -28,4 +30,4 @@ USER appuser
 
 EXPOSE 8080
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "app:app"]
+CMD ["python", "gunicorn_start.py"]

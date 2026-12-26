@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$ReleaseDirectory = ".release",
-    [string]$ContainerName = "sams-shop"
+    [string]$ContainerName = "sams-shop",
+    [string]$EnvironmentFile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,6 +17,12 @@ $hostAddress = $release.runtime.hostAddress
 $hostPort = [int]$release.runtime.hostPort
 $containerPort = [int]$release.runtime.containerPort
 $imageId = $release.imageId
+if ([string]::IsNullOrWhiteSpace($EnvironmentFile)) {
+    $EnvironmentFile = [string]$release.environmentFile
+}
+if ([string]::IsNullOrWhiteSpace($EnvironmentFile) -or -not (Test-Path $EnvironmentFile)) {
+    throw "Environment file not found: $EnvironmentFile"
+}
 
 $existingContainer = docker ps -aq --filter "name=^${ContainerName}$"
 if ($existingContainer) {
@@ -25,6 +32,7 @@ if ($existingContainer) {
 Write-Host "Running released image $imageId"
 $containerId = docker run --detach `
     --name $ContainerName `
+    --env-file $EnvironmentFile `
     --publish "${hostAddress}:${hostPort}:${containerPort}" `
     $imageId
 

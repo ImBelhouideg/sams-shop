@@ -8,15 +8,21 @@ from datetime import datetime
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
+from config import ConfigError, load_config
 
-# Settings are kept here for this first, laptop-only version of Sam's Shop.
+
+try:
+    CONFIG = load_config()
+except ConfigError as exc:
+    raise SystemExit(f"Configuration error: {exc}")
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "shop.db")
-APP_SECRET = "NON_SECRET_DEVELOPMENT_PLACEHOLDER"
-EMAIL_HOST = "EMAIL_HOST_PLACEHOLDER"
-EMAIL_USERNAME = "EMAIL_USERNAME_PLACEHOLDER"
-EMAIL_PASSWORD = "EMAIL_PASSWORD_PLACEHOLDER"
-PORT = 5000
+DATABASE = CONFIG.database_path
+APP_SECRET = CONFIG.secret_key
+EMAIL_HOST = CONFIG.email_host
+EMAIL_USERNAME = CONFIG.email_username
+EMAIL_PASSWORD = CONFIG.email_password
+PORT = CONFIG.port
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = APP_SECRET
@@ -27,7 +33,7 @@ CARTS = {}
 
 logging.basicConfig(
     filename=os.path.join(BASE_DIR, "shop.log"),
-    level=logging.INFO,
+    level=getattr(logging, CONFIG.log_level),
     format="%(asctime)s %(levelname)s %(message)s",
 )
 
@@ -245,4 +251,4 @@ initialize_database()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=PORT)
+    app.run(host="0.0.0.0", port=PORT)

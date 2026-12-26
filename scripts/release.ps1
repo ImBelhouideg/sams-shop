@@ -1,7 +1,10 @@
 [CmdletBinding()]
 param(
     [string]$ImageName = "sams-shop",
-    [string]$ReleaseDirectory = ".release"
+    [string]$ReleaseDirectory = ".release",
+    [string]$EnvironmentFile = ".env.dev",
+    [int]$ContainerPort = 8081,
+    [int]$HostPort = 8081
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,6 +24,10 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($imageId)) {
     throw "Released image was not found. Run scripts/build.ps1 first."
 }
 
+if (-not (Test-Path $EnvironmentFile)) {
+    throw "Environment file not found: $EnvironmentFile"
+}
+
 if (-not (Test-Path $ReleaseDirectory)) {
     New-Item -ItemType Directory -Path $ReleaseDirectory | Out-Null
 }
@@ -30,11 +37,12 @@ $release = [ordered]@{
     imageTag = $imageTag
     imageId = $imageId
     commitSha = $commitSha
+    environmentFile = $EnvironmentFile
     runtime = [ordered]@{
         gunicornWorkers = 1
-        containerPort = 8080
+        containerPort = $ContainerPort
         hostAddress = "127.0.0.1"
-        hostPort = 8080
+        hostPort = $HostPort
     }
 }
 

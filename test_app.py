@@ -3,6 +3,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("SECRET_KEY", "test-only-secret-key-with-enough-length")
+os.environ.setdefault("PORT", "5000")
+os.environ.setdefault("DATABASE_URL", "sqlite:///./test_shop.db")
+os.environ.setdefault("LOG_LEVEL", "INFO")
+
 import app as shop
 
 
