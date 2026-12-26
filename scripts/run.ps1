@@ -17,8 +17,8 @@ $hostPort = [int]$release.runtime.hostPort
 $containerPort = [int]$release.runtime.containerPort
 $imageId = $release.imageId
 
-$existing = docker container inspect $ContainerName 2>$null
-if ($LASTEXITCODE -eq 0) {
+$existingContainer = docker ps -aq --filter "name=^${ContainerName}$"
+if ($existingContainer) {
     docker rm -f $ContainerName | Out-Null
 }
 
