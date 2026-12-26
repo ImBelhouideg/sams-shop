@@ -1,4 +1,4 @@
-import logging
+from events import configure, emit, request_id, trace
 import os
 import time
 import uuid
@@ -33,11 +33,6 @@ PORT = CONFIG.port
 app = Flask(__name__)
 app.config["SECRET_KEY"] = APP_SECRET
 
-logging.basicConfig(
-    level=getattr(logging, CONFIG.log_level),
-    format="%(asctime)s %(levelname)s %(message)s",
-)
-
 # Process-local mutable business state is not used: sessions and carts live in Redis.
 CATALOG_CACHE = RedisCatalogCache(CONFIG.redis_url, CONFIG.cache_ttl, CONFIG.database_url)
 STATE_STORE = RedisStateStore(CONFIG.redis_url, CONFIG.session_ttl, CONFIG.cart_ttl)
@@ -48,6 +43,31 @@ INSTANCE_ID = uuid.uuid4().hex[:12]
 def connect_db():
     with connect(DATABASE_URL) as connection:
         yield connection
+
+
+configure("web", INSTANCE_ID)
+emit("process_started")
+
+
+@app.before_request
+def begin_trace():
+    g.started = time.monotonic()
+    g.trace_token = trace.set(request_id(request.headers.get("X-Request-ID")))
+
+
+@app.teardown_request
+def clear_trace(error):
+    token = g.pop("trace_token", None)
+    if token is not None:
+        trace.reset(token)
+
+
+@app.errorhandler(RedisStateError)
+@app.errorhandler(redis.RedisError)
+@app.errorhandler(psycopg.Error)
+def unavailable(error):
+    emit("backing_service_failed", level="ERROR", error_type=type(error).__name__)
+    return render_template("error.html", message="Service temporarily unavailable."), 503
 
 
 @app.before_request
@@ -67,6 +87,17 @@ def save_session_cookie(response):
     if g.get("session_id"):
         response.set_cookie("sam_shop_session", g.session_id, httponly=True, samesite="Lax")
     response.headers["X-Instance-ID"] = INSTANCE_ID
+    response.headers["X-Request-ID"] = trace.get()
+    status = response.status_code
+    if request.endpoint == "checkout" and status >= 400:
+        emit("checkout_failed", level="WARNING", status_code=status)
+    if request.path.startswith("/cart"):
+        emit("cart_result", operation=request.endpoint, status_code=status)
+    if status == 503:
+        emit("backing_service_unavailable", level="WARNING", operation=request.endpoint)
+    emit("http_completed", method=request.method, status_code=status,
+         path=request.url_rule.rule if request.url_rule else "/unknown",
+         duration_ms=round(1000 * (time.monotonic() - g.started), 2))
     return response
 
 
@@ -97,11 +128,12 @@ def catalog():
     products = None
     try:
         products = CATALOG_CACHE.get()
+        emit("cache_hit" if products is not None else "cache_miss")
         if products is not None:
             for product in products:
                 product["price"] = Decimal(str(product["price"]))
     except redis.RedisError:
-        app.logger.warning("Redis catalog cache unavailable; reading PostgreSQL")
+        emit("cache_read_failed", level="WARNING")
 
     if products is None:
         try:
@@ -112,11 +144,12 @@ def catalog():
             try:
                 CATALOG_CACHE.set(products)
             except redis.RedisError:
-                app.logger.warning("Redis catalog cache unavailable; catalog served from PostgreSQL")
+                emit("cache_write_failed", level="WARNING")
         except psycopg.Error:
-            app.logger.error("PostgreSQL catalog query failed")
+            emit("catalog_failed", level="ERROR")
             return render_template("error.html", message="Catalog temporarily unavailable."), 503
 
+    emit("catalog_loaded")
     cart_count = sum(STATE_STORE.get_cart(g.session_id).values())
     return render_template("catalog.html", products=products, cart_count=cart_count)
 
@@ -232,10 +265,10 @@ def checkout():
                     persisted_notification = cursor.fetchone()
                     notification_id = persisted_notification["notification_id"]
                     cursor.execute(
-                        """INSERT INTO outbox_events (event_id, notification_id, status)
-                           VALUES (%s, %s, 'pending')
+                        """INSERT INTO outbox_events (event_id, notification_id, status, correlation_id)
+                           VALUES (%s, %s, 'pending', %s)
                            ON CONFLICT (notification_id) DO NOTHING""",
-                        (uuid.uuid4().hex, notification_id),
+                        (uuid.uuid4().hex, notification_id, trace.get()),
                     )
                 else:
                     cursor.execute("SELECT id FROM orders WHERE idempotency_key = %s", (idempotency_key,))
@@ -244,16 +277,21 @@ def checkout():
                         raise psycopg.InternalError("Idempotency key conflict could not be resolved")
                     order_id = existing["id"]
     except psycopg.Error:
-        app.logger.error("PostgreSQL checkout transaction failed")
+        emit("transaction_failed", level="ERROR")
         return render_template("error.html", message="Order could not be placed."), 503
 
+    if inserted:
+        emit("order_committed", order_id=order_id)
+        emit("outbox_created", order_id=order_id, notification_id=notification_id)
+    else:
+        emit("duplicate_checkout", order_id=order_id)
     try:
         STATE_STORE.clear_cart(g.session_id)
         STATE_STORE.reset_checkout_key(g.session_id)
     except RedisStateError:
-        app.logger.error("Order committed but Redis cart cleanup failed")
+        emit("cart_cleanup_failed", level="ERROR")
 
-    app.logger.info("Placed order %s", order_id)
+    emit("checkout_succeeded", order_id=order_id)
     return redirect(url_for("order_confirmation", order_id=order_id))
 
 

@@ -28,8 +28,8 @@ COPY static ./static
 COPY templates ./templates
 COPY celery_app.py ./celery_app.py
 COPY tasks.py ./tasks.py
-COPY dispatcher.py ./dispatcher.py
-COPY state_store.py ./state_store.py
+COPY dispatcher.py admin.py events.py gunicorn_conf.py alembic.ini ./
+COPY migrations ./migrations
 
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup --home /app appuser \
     && chown -R appuser:appgroup /app

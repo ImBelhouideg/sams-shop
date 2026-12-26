@@ -13,18 +13,7 @@ $prodSecret = New-RandomSecret
 $devPostgresPassword = New-RandomSecret
 $prodPostgresPassword = New-RandomSecret
 
-$existingPostgres = docker ps -aq --filter "name=lab4-twelve-factor-app-postgres-1"
-if ($existingPostgres) {
-    $envLines = docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' 'lab4-twelve-factor-app-postgres-1'
-    foreach ($line in $envLines) {
-        if ($line -match '^POSTGRES_PASSWORD=(.*)$') { $existingPassword = $matches[1] }
-    }
-    if ($existingPassword) {
-        $devPostgresPassword = $existingPassword
-        $prodPostgresPassword = $existingPassword
-    }
-}
-
+if (-not (Test-Path '.env.dev')) {
 $devTemp = "{0}.tmp-{1}" -f '.env.dev', ([guid]::NewGuid().ToString("N"))
 Set-Content -Encoding UTF8 $devTemp @"
 APP_ENV=dev
@@ -48,8 +37,10 @@ CELERY_TASK_RETRY_DELAY=5
 CELERY_VISIBILITY_TIMEOUT=300
 EMAIL_SIMULATION_DELAY=5
 "@
-Move-Item -Force $devTemp .env.dev
+Move-Item $devTemp .env.dev
+}
 
+if (-not (Test-Path '.env.prod')) {
 $prodTemp = "{0}.tmp-{1}" -f '.env.prod', ([guid]::NewGuid().ToString("N"))
 Set-Content -Encoding UTF8 $prodTemp @"
 APP_ENV=prod
@@ -73,6 +64,7 @@ CELERY_TASK_RETRY_DELAY=5
 CELERY_VISIBILITY_TIMEOUT=300
 EMAIL_SIMULATION_DELAY=5
 "@
-Move-Item -Force $prodTemp .env.prod
+Move-Item $prodTemp .env.prod
+}
 
-Write-Host "Generated untracked .env.dev and .env.prod files with distinct random local secrets."
+Write-Host "Created missing local configuration files only."

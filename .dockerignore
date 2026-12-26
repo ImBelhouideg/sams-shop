@@ -35,3 +35,8 @@ htmlcov
 test-results
 
 # Documentation can remain in the build context; explicitly exclude only generated artifacts
+backups/
+*.dump
+*.sql
+*.jsonl
+.release/

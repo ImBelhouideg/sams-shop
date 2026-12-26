@@ -1,6 +1,7 @@
 import os
 
-from celery import Celery
+from celery import Celery, signals
+from events import configure, emit
 
 
 BROKER_URL = os.environ.get("CELERY_BROKER_URL") or os.environ.get("REDIS_URL")
@@ -24,3 +25,18 @@ celery_app.conf.update(
     accept_content=["json"],
     result_backend=None,
 )
+
+
+@signals.setup_logging.connect
+def setup_worker_logging(**kwargs):
+    configure("worker")
+
+
+@signals.worker_ready.connect
+def started(**kwargs):
+    emit("process_started")
+
+
+@signals.worker_shutdown.connect
+def stopped(**kwargs):
+    emit("process_stopped")

@@ -14,6 +14,7 @@ os.execvp(
     "gunicorn",
     [
         "gunicorn",
+        "--config", "gunicorn_conf.py",
         "--bind",
         f"0.0.0.0:{config.port}",
         "--workers",

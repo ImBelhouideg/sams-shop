@@ -1,3 +1,4 @@
+from events import emit
 import os
 import time
 
@@ -22,6 +23,10 @@ def send_order_confirmation(self, notification_id):
     if not notification_id:
         raise ValueError("notification_id is required")
 
+    metadata = dict(notification_id=notification_id, task_id=self.request.id,
+                    correlation_id=(self.request.headers or {}).get("shop_correlation"))
+    emit("notification_started", **metadata)
+    started = time.monotonic()
     delay = int(os.environ.get("EMAIL_SIMULATION_DELAY", "5"))
 
     try:
@@ -35,6 +40,7 @@ def send_order_confirmation(self, notification_id):
                 if not row:
                     raise LookupError("Notification record not found")
                 if row[0] == "completed":
+                    emit("duplicate_notification", **metadata)
                     return {"notification_id": notification_id, "status": "completed", "duplicate": True}
                 cursor.execute(
                     """UPDATE notifications
@@ -54,9 +60,11 @@ def send_order_confirmation(self, notification_id):
                        WHERE notification_id = %s AND status <> 'completed'""",
                     (notification_id,),
                 )
+        emit("notification_completed", duration_ms=round((time.monotonic()-started)*1000), **metadata)
         return {"notification_id": notification_id, "status": "completed", "duplicate": False}
 
     except Exception as exc:
+        emit("notification_retry", level="WARNING", error_type=type(exc).__name__, **metadata)
         retry_delay = int(os.environ.get("CELERY_TASK_RETRY_DELAY", "5"))
         try:
             with psycopg.connect(get_database_url()) as connection:
@@ -65,8 +73,8 @@ def send_order_confirmation(self, notification_id):
                         """UPDATE notifications
                            SET status = 'retrying', updated_at = NOW(), error = %s
                            WHERE notification_id = %s""",
-                        (str(exc)[:500], notification_id),
+                        (type(exc).__name__, notification_id),
                     )
         except psycopg.Error:
             pass
-        raise self.retry(exc=exc, countdown=retry_delay)
+        raise self.retry(exc=RuntimeError(type(exc).__name__), countdown=retry_delay, headers=self.request.headers)
