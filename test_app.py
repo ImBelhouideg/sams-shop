@@ -4,13 +4,13 @@ from unittest.mock import patch
 
 from config import load_config
 
-os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("SECRET_KEY", "test-only-secret-key-with-enough-length")
-os.environ.setdefault("PORT", "5000")
-os.environ.setdefault("DATABASE_URL", "postgresql://sams_shop_test:test-only-password@127.0.0.1:15432/sams_shop_test")
-os.environ.setdefault("REDIS_URL", "redis://127.0.0.1:16379/15")
-os.environ.setdefault("CACHE_TTL", "60")
-os.environ.setdefault("LOG_LEVEL", "INFO")
+os.environ["APP_ENV"] = "test"
+os.environ["SECRET_KEY"] = "test-only-secret-key-with-enough-length"
+os.environ["PORT"] = "5000"
+os.environ["DATABASE_URL"] = "postgresql://sams_shop_test:test-only-password@127.0.0.1:15432/sams_shop_test"
+os.environ["REDIS_URL"] = "redis://127.0.0.1:16379/15"
+os.environ["CACHE_TTL"] = "60"
+os.environ["LOG_LEVEL"] = "INFO"
 
 import app as shop
 import psycopg
