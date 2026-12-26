@@ -1,68 +1,54 @@
 # Sam's Shop
 
-## Install
+## Installation et tests
+
+Depuis la racine, utiliser PowerShell, Python 3.12, Docker Desktop et `docker-compose` v5.1.4. Libérer les ports de test 15432 et 16379 ou attendre la fin du processus qui les utilise. Le lanceur crée ses propres conteneurs jetables et ne touche pas aux services déjà présents.
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --requirement requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts\tests.py
 ```
 
-## Generate local environment files
+## Une seule construction pour les deux environnements
+
+Si l’image validée est déjà présente, passer directement au déploiement. Pour reconstruire exactement la révision de référence sur une autre machine, utiliser un répertoire de travail Git distinct et propre. L'identifiant local peut changer à la reconstruction.
 
 ```powershell
+git worktree add --detach ..\shop-release 401581faee1ce0ddbc6294d7a34d916643664f04
+Push-Location ..\shop-release
+try { .\scripts\build.ps1 } finally { Pop-Location }
+```
+
+## Déploiement local
+
+Utiliser une nouvelle console sans variables de connexion héritées. Le générateur conserve les fichiers existants. Le script de déploiement attend PostgreSQL et Redis, lance successivement la migration et le peuplement, puis démarre les services. Il s'arrête en cas d'échec. Pour une base ancienne, lire la [procédure d’adoption](docs/part5-parity-logs-admin.md) avant toute intervention.
+
+```powershell
+$env:SAM_SHOP_IMAGE = "sams-shop:401581faee1ce0ddbc6294d7a34d916643664f04"
 .\scripts\generate_env.ps1
+.\scripts\shop.ps1 dev deploy
+.\scripts\shop.ps1 prod deploy
+.\scripts\shop.ps1 dev status
+.\scripts\shop.ps1 prod status
+.\.venv\Scripts\python.exe docs\verify5.py
+.\.venv\Scripts\python.exe docs\check5.py
 ```
 
-Real `.env.dev` and `.env.prod` files are untracked. Safe `.env*.example` files contain placeholders only.
+Les deux sites écoutent sur [18091](http://127.0.0.1:18091) et [18092](http://127.0.0.1:18092). Le vérificateur crée une commande synthétique par site et redémarre leurs réplicas web. Réserver son usage au laboratoire. Les notifications sont simulées. Le changement d’environnement réutilise l’image déjà construite.
 
-## Run tests
-
-Start isolated test PostgreSQL and Redis containers, then run:
+## Commandes indépendantes
 
 ```powershell
-docker rm -f sam-shop-test-postgres sam-shop-test-redis
-docker run --detach --name sam-shop-test-postgres --publish 127.0.0.1:15432:5432 -e POSTGRES_DB=sams_shop_test -e POSTGRES_USER=sams_shop_test -e POSTGRES_PASSWORD=test-only-password postgres:17.6
-docker run --detach --name sam-shop-test-redis --publish 127.0.0.1:16379:6379 redis:7.4.2
-.\.venv\Scripts\python.exe -m unittest discover -v
+.\scripts\shop.ps1 dev migrate
+.\scripts\shop.ps1 dev seed
+.\scripts\shop.ps1 prod logs
+.\scripts\shop.ps1 dev restart-web
+$env:SHOP_CONFIG = '.env.dev'
+$env:SHOP_PORT = '18091'
+docker-compose --env-file .env.dev -p shop5dev up -d --scale web=3 --scale worker=2
+docker-compose --env-file .env.dev -p shop5dev up -d --scale web=2 --scale worker=1
 ```
 
-## Build and scale with Compose
-
-```powershell
-.\scripts\build.ps1
-Get-Content .env.prod | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
-$env:SAM_SHOP_IMAGE="sams-shop:$(git rev-parse HEAD)"
-docker-compose -f compose.yaml up -d --scale web=2
-curl.exe --fail http://127.0.0.1:8080/
-curl.exe --fail http://127.0.0.1:8080/health/live
-curl.exe --fail http://127.0.0.1:8080/health/ready
-
-# Scale to three replicas
-docker-compose -f compose.yaml up -d --scale web=3
-
-# Stop project services
-docker-compose -f compose.yaml down
-```
-
-PostgreSQL and Redis remain private to the Compose network. Nginx publishes only `127.0.0.1:8080`. Sessions and carts are shared through Redis; catalog data is cached separately.
-
-## Build and deploy asynchronous workers
-
-```powershell
-.\scripts\build.ps1
-Get-Content .env.prod | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
-$env:SAM_SHOP_IMAGE="sams-shop:$(git rev-parse HEAD)"
-docker-compose -f compose.yaml up -d --scale web=2 --scale worker=1
-curl.exe --fail http://127.0.0.1:8080/health/live
-curl.exe --fail http://127.0.0.1:8080/health/ready
-
-# Independent worker scaling
-docker-compose -f compose.yaml up -d --scale worker=2
-
-# Warm shutdown
-docker stop --time 45 lab4-twelve-factor-app-worker-1
-docker start lab4-twelve-factor-app-worker-1
-```
-
-The web processes publish PostgreSQL outbox events; dispatchers publish Celery tasks; Celery workers simulate notifications with a five-second task delay.
+Les ports PostgreSQL et Redis restent privés. Les sessions, paniers et données de cache utilisent Redis, la commande et l’événement sont écrits dans une même transaction PostgreSQL. Le dispatcher publie dans Celery. Voir les [mesures de disponibilité de la partie 4](docs/part5-asynchronous-disposability.md) et les [résultats de la partie 5](docs/part5-parity-logs-admin.md).
