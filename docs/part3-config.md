@@ -103,14 +103,20 @@ Commit Part 3 implémentation :
 52576ee473e42ba7ad31bbf61b84d96ae8554aae
 ```
 
-Build réel :
+Révision finale documentée après le commit du rapport :
 
 ```text
-sams-shop:52576ee473e42ba7ad31bbf61b84d96ae8554aae
-sha256:8d3c48d7fc1075cedac862c7cce1ab4dcbd9c5b8621fdb0ef6a1da621b789d55
-47606316 bytes / 45.4 MiB
-OCI revision = 52576ee473e42ba7ad31bbf61b84d96ae8554aae
-OCI version = 52576ee473e42ba7ad31bbf61b84d96ae8554aae
+309a234f366847beff53bb3bfd684c9e98e270f2
+```
+
+Build réel depuis cette révision finale :
+
+```text
+sams-shop:309a234f366847beff53bb3bfd684c9e98e270f2
+sha256:dcddfbfa4222d5f3d85a72783a55f70488f8da2735531619d17d2d44245bb586
+47606338 bytes / 45.4 MiB
+OCI revision = 309a234f366847beff53bb3bfd684c9e98e270f2
+OCI version = 309a234f366847beff53bb3bfd684c9e98e270f2
 ```
 
 ## Test development
@@ -124,7 +130,7 @@ DATABASE_PATH=/tmp/sams-shop-dev.db
 LOG_LEVEL=DEBUG
 HTTP_STATUS=200
 URL=http://127.0.0.1:8081/
-Image ID=sha256:8d3c48d7fc1075cedac862c7cce1ab4dcbd9c5b8621fdb0ef6a1da621b789d55
+Image ID=sha256:dcddfbfa4222d5f3d85a72783a55f70488f8da2735531619d17d2d44245bb586
 Publication=127.0.0.1:8081->8081/tcp
 ```
 
@@ -139,7 +145,7 @@ DATABASE_PATH=/tmp/sams-shop-prod.db
 LOG_LEVEL=INFO
 HTTP_STATUS=200
 URL=http://127.0.0.1:8082/
-Image ID=sha256:8d3c48d7fc1075cedac862c7cce1ab4dcbd9c5b8621fdb0ef6a1da621b789d55
+Image ID=sha256:dcddfbfa4222d5f3d85a72783a55f70488f8da2735531619d17d2d44245bb586
 Publication=127.0.0.1:8082->8082/tcp
 ```
 
@@ -181,8 +187,8 @@ exit code : 0
 Scan de tout l'historique local après le commit :
 
 ```text
-8 commits scanned
-scanned ~85320 bytes (85.32 KB)
+9 commits scanned
+scanned ~94793 bytes (94.79 KB)
 no leaks found
 exit code : 0
 ```
