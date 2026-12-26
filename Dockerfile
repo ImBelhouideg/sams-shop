@@ -21,6 +21,7 @@ COPY app.py ./app.py
 COPY config.py ./config.py
 COPY database.py ./database.py
 COPY cache.py ./cache.py
+COPY state_store.py ./state_store.py
 COPY init_db.py ./init_db.py
 COPY gunicorn_start.py ./gunicorn_start.py
 COPY static ./static

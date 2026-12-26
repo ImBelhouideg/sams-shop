@@ -14,6 +14,7 @@ from flask import Flask, abort, g, redirect, render_template, request, url_for
 from config import ConfigError, load_config
 from database import connect, transaction
 from cache import RedisCatalogCache
+from state_store import RedisStateStore, RedisStateError
 
 
 try:
@@ -37,10 +38,10 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(message)s",
 )
 
-# These in-memory dictionaries work only while this one process is running.
-SESSIONS = {}
-CARTS = {}
+# Process-local mutable business state is not used: sessions and carts live in Redis.
 CATALOG_CACHE = RedisCatalogCache(CONFIG.redis_url, CONFIG.cache_ttl, CONFIG.database_url)
+STATE_STORE = RedisStateStore(CONFIG.redis_url, CONFIG.session_ttl, CONFIG.cart_ttl)
+INSTANCE_ID = uuid.uuid4().hex[:12]
 
 
 @contextmanager
@@ -50,23 +51,27 @@ def connect_db():
 
 
 @app.before_request
-def load_in_memory_session():
+def load_redis_session():
+    if request.path in {"/health/live", "/health/ready"}:
+        g.session_id = None
+        return
     session_id = request.cookies.get("sam_shop_session")
-    if not session_id or session_id not in SESSIONS:
-        session_id = uuid.uuid4().hex
-        SESSIONS[session_id] = {"created_at": datetime.now().isoformat()}
-    g.session_id = session_id
-    CARTS.setdefault(session_id, {})
+    try:
+        g.session_id = STATE_STORE.ensure_session(session_id)
+    except RedisStateError:
+        return render_template("error.html", message="Session service temporarily unavailable."), 503
 
 
 @app.after_request
 def save_session_cookie(response):
-    response.set_cookie("sam_shop_session", g.session_id, httponly=True, samesite="Lax")
+    if g.get("session_id"):
+        response.set_cookie("sam_shop_session", g.session_id, httponly=True, samesite="Lax")
+    response.headers["X-Instance-ID"] = INSTANCE_ID
     return response
 
 
 def get_cart_items():
-    cart = CARTS.get(g.session_id, {})
+    cart = STATE_STORE.get_cart(g.session_id)
     if not cart:
         return [], Decimal("0.00")
 
@@ -112,56 +117,61 @@ def catalog():
             app.logger.error("PostgreSQL catalog query failed")
             return render_template("error.html", message="Catalog temporarily unavailable."), 503
 
-    cart_count = sum(CARTS[g.session_id].values())
+    cart_count = sum(STATE_STORE.get_cart(g.session_id).values())
     return render_template("catalog.html", products=products, cart_count=cart_count)
 
 
 @app.post("/cart/add/<int:product_id>")
 def add_to_cart(product_id):
-    with connect_db() as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT id FROM products WHERE id = %s", (product_id,)
-            )
-            product = cursor.fetchone()
-    if product is None:
-        abort(404)
-
-    cart = CARTS[g.session_id]
-    product_key = str(product_id)
-    cart[product_key] = cart.get(product_key, 0) + 1
+    try:
+        with connect_db() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT id FROM products WHERE id = %s", (product_id,))
+                product = cursor.fetchone()
+        if product is None:
+            abort(404)
+        STATE_STORE.cart_increment(g.session_id, product_id, 1)
+    except RedisStateError:
+        return render_template("error.html", message="Cart service temporarily unavailable."), 503
     return redirect(url_for("catalog"))
 
 
 @app.get("/cart")
 def cart():
-    items, total = get_cart_items()
-    return render_template("cart.html", items=items, total=total)
+    try:
+        items, total = get_cart_items()
+        checkout_key = STATE_STORE.get_checkout_key(g.session_id)
+    except RedisStateError:
+        return render_template("error.html", message="Cart service temporarily unavailable."), 503
+    return render_template("cart.html", items=items, total=total, checkout_key=checkout_key)
 
 
 @app.post("/cart/update")
 def update_cart():
-    cart_items = CARTS[g.session_id]
-    for product_key, raw_quantity in request.form.items():
-        if not product_key.startswith("quantity_"):
-            continue
-        product_id = product_key.removeprefix("quantity_")
-        if product_id not in cart_items:
-            continue
-        try:
-            quantity = int(raw_quantity)
-        except ValueError:
-            continue
-        if quantity <= 0:
-            cart_items.pop(product_id, None)
-        else:
-            cart_items[product_id] = min(quantity, 99)
+    try:
+        cart_items = STATE_STORE.get_cart(g.session_id)
+        for product_key, raw_quantity in request.form.items():
+            if not product_key.startswith("quantity_"):
+                continue
+            product_id = product_key.removeprefix("quantity_")
+            if product_id not in cart_items:
+                continue
+            try:
+                quantity = int(raw_quantity)
+            except ValueError:
+                continue
+            STATE_STORE.cart_set(g.session_id, product_id, quantity)
+    except RedisStateError:
+        return render_template("error.html", message="Cart service temporarily unavailable."), 503
     return redirect(url_for("cart"))
 
 
 @app.post("/cart/remove/<int:product_id>")
 def remove_from_cart(product_id):
-    CARTS[g.session_id].pop(str(product_id), None)
+    try:
+        STATE_STORE.cart_remove(g.session_id, product_id)
+    except RedisStateError:
+        return render_template("error.html", message="Cart service temporarily unavailable."), 503
     return redirect(url_for("cart"))
 
 
@@ -169,48 +179,66 @@ def remove_from_cart(product_id):
 def checkout():
     customer_name = request.form.get("customer_name", "").strip()
     customer_email = request.form.get("customer_email", "").strip()
-    items, total = get_cart_items()
+    idempotency_key = request.form.get("idempotency_key", "").strip()
+    if not STATE_STORE.is_valid_id(idempotency_key):
+        try:
+            idempotency_key = STATE_STORE.get_checkout_key(g.session_id)
+        except RedisStateError:
+            return render_template("error.html", message="Session service temporarily unavailable."), 503
+
+    try:
+        items, total = get_cart_items()
+    except RedisStateError:
+        return render_template("error.html", message="Cart service temporarily unavailable."), 503
 
     if not customer_name or not customer_email:
-        return render_template(
-            "cart.html",
-            items=items,
-            total=total,
-            error="Please enter your name and email address to place your order.",
-        ), 400
+        return render_template("cart.html", items=items, total=total, checkout_key=idempotency_key,
+                               error="Please enter your name and email address to place your order."), 400
     if not items:
-        return render_template("cart.html", items=items, total=total, error="Your cart is empty."), 400
+        return render_template("cart.html", items=items, total=total, checkout_key=idempotency_key,
+                               error="Your cart is empty."), 400
 
-    with transaction(DATABASE_URL) as connection:
-        try:
+    try:
+        with transaction(DATABASE_URL) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """INSERT INTO orders
-                       (customer_name, customer_email, total, created_at)
-                       VALUES (%s, %s, %s, %s)
+                       (customer_name, customer_email, total, created_at, idempotency_key)
+                       VALUES (%s, %s, %s, %s, %s)
+                       ON CONFLICT (idempotency_key) DO NOTHING
                        RETURNING id""",
-                    (customer_name, customer_email, total, datetime.now().isoformat(timespec="seconds")),
+                    (customer_name, customer_email, total, datetime.now().isoformat(timespec="seconds"), idempotency_key),
                 )
-                order_id = cursor.fetchone()["id"]
-                for item in items:
-                    product = item["product"]
-                    cursor.execute(
-                        """INSERT INTO order_items
-                           (order_id, product_id, product_name, quantity, unit_price)
-                           VALUES (%s, %s, %s, %s, %s)""",
-                        (order_id, product["id"], product["name"], item["quantity"], Decimal(str(product["price"])).quantize(Decimal("0.01"))),
-                    )
-        except psycopg.Error:
-            app.logger.error("PostgreSQL checkout transaction failed")
-            return render_template("error.html", message="Order could not be placed."), 503
+                inserted = cursor.fetchone()
+                if inserted:
+                    order_id = inserted["id"]
+                    for item in items:
+                        product = item["product"]
+                        cursor.execute(
+                            """INSERT INTO order_items
+                               (order_id, product_id, product_name, quantity, unit_price)
+                               VALUES (%s, %s, %s, %s, %s)""",
+                            (order_id, product["id"], product["name"], item["quantity"],
+                             Decimal(str(product["price"])).quantize(Decimal("0.01"))),
+                        )
+                else:
+                    cursor.execute("SELECT id FROM orders WHERE idempotency_key = %s", (idempotency_key,))
+                    existing = cursor.fetchone()
+                    if not existing:
+                        raise psycopg.InternalError("Idempotency key conflict could not be resolved")
+                    order_id = existing["id"]
+    except psycopg.Error:
+        app.logger.error("PostgreSQL checkout transaction failed")
+        return render_template("error.html", message="Order could not be placed."), 503
 
-    CARTS[g.session_id].clear()
-    app.logger.info("Placed order %s for %s", order_id, customer_email)
+    try:
+        STATE_STORE.clear_cart(g.session_id)
+        STATE_STORE.reset_checkout_key(g.session_id)
+    except RedisStateError:
+        app.logger.error("Order committed but Redis cart cleanup failed")
 
-    # Simulate a synchronous confirmation email for the laptop-only demo.
-    app.logger.info("Simulating email via %s as %s", EMAIL_HOST, EMAIL_USERNAME)
+    app.logger.info("Placed order %s", order_id)
     time.sleep(5)
-
     return redirect(url_for("order_confirmation", order_id=order_id))
 
 
@@ -229,6 +257,24 @@ def order_confirmation(order_id):
             )
             order_items = cursor.fetchall()
     return render_template("confirmation.html", order=order, items=order_items)
+
+
+@app.get("/health/live")
+def health_live():
+    return {"status": "alive"}, 200
+
+
+@app.get("/health/ready")
+def health_ready():
+    try:
+        with psycopg.connect(DATABASE_URL, connect_timeout=2) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+        if not STATE_STORE.ping():
+            return {"status": "not_ready", "dependency": "redis"}, 503
+    except (psycopg.Error, redis.RedisError):
+        return {"status": "not_ready"}, 503
+    return {"status": "ready"}, 200
 
 
 if __name__ == "__main__":

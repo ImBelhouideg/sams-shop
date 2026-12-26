@@ -17,7 +17,7 @@ os.execvp(
         "--bind",
         f"0.0.0.0:{config.port}",
         "--workers",
-        "1",
+        str(config.web_concurrency),
         "app:app",
     ],
 )

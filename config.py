@@ -15,6 +15,9 @@ class AppConfig:
     database_url: str
     redis_url: str
     cache_ttl: int
+    session_ttl: int
+    cart_ttl: int
+    web_concurrency: int
     email_host: str
     email_username: str
     email_password: str
@@ -85,6 +88,17 @@ def load_config(environ=None):
     if cache_ttl <= 0:
         raise ConfigError("CACHE_TTL must be a positive integer")
 
+    try:
+        session_ttl = int(source.get("SESSION_TTL", "86400"))
+        cart_ttl = int(source.get("CART_TTL", "604800"))
+        web_concurrency = int(source.get("WEB_CONCURRENCY", "2"))
+    except (TypeError, ValueError):
+        raise ConfigError("SESSION_TTL, CART_TTL and WEB_CONCURRENCY must be positive integers")
+    if session_ttl <= 0 or cart_ttl <= 0:
+        raise ConfigError("SESSION_TTL and CART_TTL must be positive integers")
+    if not 1 <= web_concurrency <= 64:
+        raise ConfigError("WEB_CONCURRENCY must be an integer between 1 and 64")
+
     log_level = source.get("LOG_LEVEL", "INFO").strip().upper()
     if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
         raise ConfigError("LOG_LEVEL must be one of: DEBUG, INFO, WARNING, ERROR, CRITICAL")
@@ -96,6 +110,9 @@ def load_config(environ=None):
         database_url=database_url,
         redis_url=redis_url,
         cache_ttl=cache_ttl,
+        session_ttl=session_ttl,
+        cart_ttl=cart_ttl,
+        web_concurrency=web_concurrency,
         email_host=source.get("EMAIL_HOST", ""),
         email_username=source.get("EMAIL_USERNAME", ""),
         email_password=source.get("EMAIL_PASSWORD", ""),

@@ -27,10 +27,7 @@ class ShopFunctionalTests(unittest.TestCase):
         with psycopg.connect(shop.DATABASE_URL, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("TRUNCATE TABLE order_items, orders RESTART IDENTITY CASCADE")
-        shop.SESSIONS.clear()
-        shop.CARTS.clear()
-        shop.CATALOG_CACHE.clear()
-        shop.app.config["TESTING"] = True
+        shop.STATE_STORE.client.flushdb()
         self.client = shop.app.test_client()
 
     def test_customer_can_add_update_and_remove_cart_items(self):

@@ -31,9 +31,12 @@ def initialize_database(database_url):
                     customer_name TEXT NOT NULL,
                     customer_email TEXT NOT NULL,
                     total NUMERIC(12, 2) NOT NULL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    idempotency_key TEXT
                 )
             """)
+            cursor.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS idempotency_key TEXT")
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_orders_idempotency_key ON orders(idempotency_key)")
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS order_items (
                     id SERIAL PRIMARY KEY,
