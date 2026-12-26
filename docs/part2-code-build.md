@@ -120,7 +120,21 @@ Une image `latest` peut être remplacée sans changement visible de version. Deu
 
 ## 10. Clone reproductibilité
 
-Après commit de la partie 2, la vérification prévue clone le dépôt local dans un répertoire temporaire, puis exécute le build et démarre le clone sur un container et un port hôte différents. Le clone utilise seulement les fichiers versionnés ; les `.venv`, `.db`, `.log` et autres artefacts locaux sont absents grâce à `.gitignore`.
+Après commit des corrections de scripts, la vérification a cloné le dépôt local dans un répertoire temporaire sous `%TEMP%`, exécuté `scripts/build.ps1` dans ce clone, puis démarré un container distinct sur le port hôte `18080`.
+
+Résultats réels :
+
+```text
+CLONE_SHA=6402573ceb16c82d43ac48b9da166284cbdfb538
+Clone : C:\Users\Administrateur\AppData\Local\Temp\sam-shop-clone-6096
+StatusCode : 200
+Url : http://127.0.0.1:18080/
+CLONE_STATUS=Up 2 seconds
+CLONE_PORTS=127.0.0.1:18080->8080/tcp
+CLONE_NAME=sams-shop-clone-test
+```
+
+Le container temporaire `sams-shop-clone-test` a été supprimé et le répertoire temporaire cloné a été supprimé après le test. Aucun container, volume ou image associé à des projets non liés n'a été supprimé.
 
 ## 11. Outputs actuels vérifiés
 
@@ -140,51 +154,91 @@ test_checkout_saves_order_and_shows_confirmation (test_app.ShopFunctionalTests.t
 test_customer_can_add_update_and_remove_cart_items (test_app.ShopFunctionalTests.test_customer_can_add_update_and_remove_cart_items) ... ok
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.549s
+Ran 3 tests in 1.793s
 
 OK
 ```
 
-Ces tests passent après la baseline legacy avec les placeholders non secrets. Le test checkout simule le délai email via `patch.object`, donc il ne mesure pas réellement le délai synchrone de cinq secondes.
+Le test checkout simule le délai email via `patch.object` et ne mesure pas le délai synchrone réel de cinq secondes.
 
-### Dépôt Git final de la partie 2
+### Docker engine
 
-```text
-2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f
+Commandes exécutées :
+
+```powershell
+docker version
+docker info
+docker ps
 ```
 
-### Docker CLI
+Résultat : Docker Desktop Linux Engine disponible, Docker Server version `29.5.3`, `docker ps` réussi avec une liste actuellement active. `docker info` a confirmé Linux/amd64, Docker Desktop, 8 CPUs et 7.66 GiB mémoire.
+
+### Révision Git finale
 
 ```text
-Docker version 29.5.3, build d1c06ef
-Docker Compose version v5.1.4
+6402573ceb16c82d43ac48b9da166284cbdfb538
 ```
 
-### Tentative réelle de build
+La révision est propre avant le build final. Des commits intermédiaires ont été nécessaires pour corriger deux scripts :
 
-Commande exécutée :
+- `601fff25d9481e8a40ad28f0a6aa2a95507b188d` corrige le comportement de `run.ps1` lorsqu'un container nommé n'existe pas encore.
+- `6402573ceb16c82d43ac48b9da166284cbdfb538` corrige l'écriture atomique de `.release/release.json` dans `release.ps1`.
+
+### Image Docker finale
+
+Commande de build exécutée :
 
 ```powershell
 .\scripts\build.ps1
 ```
 
-Sortie réelle pertinente :
+Résultats réels :
 
 ```text
-Building image sams-shop:2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f from commit 2cf06ca0a5bc6686187236e4fb4748c4bcc0ea5f
-failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: The system cannot find the specified file.
-Docker build failed.
+BUILD_IMAGE=sams-shop:6402573ceb16c82d43ac48b9da166284cbdfb538
+BUILD_IMAGE_ID=sha256:d11205492263fc753996ebbf480f273cb2af0a9037328783e3de14de63e21bcd
+BUILD_COMMIT=6402573ceb16c82d43ac48b9da166284cbdfb538
+Image size: 47603101 bytes / 45.4 MiB
+OCI revision: 6402573ceb16c82d43ac48b9da166284cbdfb538
+OCI version: 6402573ceb16c82d43ac48b9da166284cbdfb538
 ```
 
-La vérification Docker est donc bloquée par l'absence du daemon Docker Desktop/Linux accessible sur Windows. Il n'a pas été inventé de résultat réussi :
+La taille provient de `docker inspect` sur l'image. Le label OCI `revision` correspond exactement au SHA Git utilisé pour construire l'image.
 
-- aucune image Docker n'a été créée par cette tentative ;
-- la taille d'image est non vérifiée ;
-- l'image ID et les labels OCI ne peuvent pas être inspectés ;
-- le non-root runtime n'a pas été vérifié au niveau process/container ;
-- Release/Run n'ont pas été exécutés ;
-- le test HTTP 8080 n'a pas été exécuté ;
-- le clone temporaire et son build/run HTTP n'ont pas été exécutés.
+### Release et Run
+
+Commandes exécutées :
+
+```powershell
+.\scripts\release.ps1
+.\scripts\run.ps1
+```
+
+Résultats réels :
+
+```text
+RELEASE_IMAGE_TAG=sams-shop:6402573ceb16c82d43ac48b9da166284cbdfb538
+RELEASE_IMAGE_ID=sha256:d11205492263fc753996ebbf480f273cb2af0a9037328783e3de14de63e21bcd
+RELEASE_COMMIT=6402573ceb16c82d43ac48b9da166284cbdfb538
+CONTAINER_ID=4bd9710ac9027d50cf63da6b0a50db1202c70f2c5ca35741c62081f295d8c774
+LOCAL_URL=http://127.0.0.1:8080
+```
+
+Le container est démarré sous le nom `sams-shop` avec la publication `127.0.0.1:8080->8080/tcp`.
+
+### HTTP, utilisateur et statut
+
+Commande et résultats :
+
+```text
+GET http://127.0.0.1:8080/ -> 200
+Content-Type: text/html; charset=utf-8
+Runtime identity: uid=100(appuser) gid=101(appgroup)
+Container: Up About a minute, 127.0.0.1:8080->8080/tcp
+Gunicorn: Listening at http://0.0.0.0:8080
+```
+
+Gunicorn a démarré avec 1 worker. Les logs ont montré le boot du worker synchrone sous l'utilisateur configuré par le Dockerfile.
 
 ## 12. Sources officielles
 
