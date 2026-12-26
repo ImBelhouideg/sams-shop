@@ -262,3 +262,20 @@ Cette partie ne change pas les limites héritées de l'audit :
 - l'initialisation SQLite reste liée à l'import applicatif ;
 - le log reste local dans `shop.log` pour cette phase ;
 - aucune sécurité session distribuée, migration, clé d'idempotence ou shutdown graceful n'est introduite.
+
+### Résultat final de reprise Docker
+
+Après reprise avec Docker Desktop disponible, l'image finale a été reconstruite depuis la révision documentée :
+
+```text
+Git revision: cef38f5679833b9108cb8ec28fbe0aa6d61caeba
+Image: sams-shop:cef38f5679833b9108cb8ec28fbe0aa6d61caeba
+Image ID: sha256:a6437bcc5b6aa54955caababa5c3d74f2a0619649b4f0afb2ec413f1d9db6ebf
+Image size: 47603028 bytes / 45.4 MiB
+OCI revision: cef38f5679833b9108cb8ec28fbe0aa6d61caeba
+OCI version: cef38f5679833b9108cb8ec28fbe0aa6d61caeba
+Catalog URL: http://127.0.0.1:8080/
+HTTP status: 200
+Runtime user: uid=100(appuser) gid=101(appgroup)
+Container status: Up, ports 127.0.0.1:8080->8080/tcp
+```
