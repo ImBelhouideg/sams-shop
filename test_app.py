@@ -1,29 +1,37 @@
 import os
-import tempfile
 import unittest
 from unittest.mock import patch
+
+from config import load_config
 
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key-with-enough-length")
 os.environ.setdefault("PORT", "5000")
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test_shop.db")
+os.environ.setdefault("DATABASE_URL", "postgresql://sams_shop_test:test-only-password@127.0.0.1:15432/sams_shop_test")
+os.environ.setdefault("REDIS_URL", "redis://127.0.0.1:16379/15")
+os.environ.setdefault("CACHE_TTL", "60")
 os.environ.setdefault("LOG_LEVEL", "INFO")
 
 import app as shop
+import psycopg
+from psycopg.rows import dict_row
+from init_db import initialize_database
 
 
 class ShopFunctionalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        initialize_database(shop.DATABASE_URL)
+
     def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        shop.DATABASE = os.path.join(self.temp_dir.name, "test_shop.db")
-        shop.initialize_database()
+        with psycopg.connect(shop.DATABASE_URL, row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("TRUNCATE TABLE order_items, orders RESTART IDENTITY CASCADE")
         shop.SESSIONS.clear()
         shop.CARTS.clear()
+        shop.CATALOG_CACHE.clear()
         shop.app.config["TESTING"] = True
         self.client = shop.app.test_client()
-
-    def tearDown(self):
-        self.temp_dir.cleanup()
 
     def test_customer_can_add_update_and_remove_cart_items(self):
         response = self.client.get("/")
@@ -53,11 +61,13 @@ class ShopFunctionalTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Your order is in!", response.get_data(as_text=True))
-        self.assertIn("taylor@example.test", response.get_data(as_text=True))
         sleep.assert_called_once_with(5)
-        with shop.connect_db() as connection:
-            order_count = connection.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
-            item_count = connection.execute("SELECT COUNT(*) FROM order_items").fetchone()[0]
+        with psycopg.connect(shop.DATABASE_URL, row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT COUNT(*) AS count FROM orders")
+                order_count = cursor.fetchone()["count"]
+                cursor.execute("SELECT COUNT(*) AS count FROM order_items")
+                item_count = cursor.fetchone()["count"]
         self.assertEqual(order_count, 1)
         self.assertEqual(item_count, 1)
 

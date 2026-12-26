@@ -1,12 +1,9 @@
 # Sam's Shop
 
-## Install the local Python environment
-
-Open PowerShell in the project folder:
+## Install
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install --requirement requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
@@ -17,16 +14,7 @@ py -3.12 -m venv .venv
 .\scripts\generate_env.ps1
 ```
 
-This creates untracked `.env.dev` and `.env.prod` files with distinct random local secrets. Never commit them.
-
-## Run locally
-
-```powershell
-Get-Content .env.dev | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
-.\.venv\Scripts\python.exe app.py
-```
-
-Open <http://127.0.0.1:8081>.
+The generated `.env.dev` and `.env.prod` files are untracked and contain distinct local secrets.
 
 ## Run tests
 
@@ -34,25 +22,30 @@ Open <http://127.0.0.1:8081>.
 .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 
-## Build, release and run
+Integration tests require dedicated test PostgreSQL and Redis containers:
+
+```powershell
+docker rm -f sam-shop-test-postgres sam-shop-test-redis
+ docker run --detach --name sam-shop-test-postgres --publish 127.0.0.1:15432:5432 -e POSTGRES_DB=sams_shop_test -e POSTGRES_USER=sams_shop_test -e POSTGRES_PASSWORD=test-only-password postgres:17.6
+docker run --detach --name sam-shop-test-redis --publish 127.0.0.1:16379:6379 redis:7.4.2
+.\.venv\Scripts\python.exe -m unittest discover -v
+```
+
+## Build and run with Compose
 
 ```powershell
 .\scripts\build.ps1
-.\scripts\release.ps1 -EnvironmentFile .env.dev -ContainerPort 8081 -HostPort 8081
-.\scripts\run.ps1 -ContainerName sams-shop-dev
-
-.\scripts\release.ps1 -EnvironmentFile .env.prod -ContainerPort 8082 -HostPort 8082
-.\scripts\run.ps1 -ContainerName sams-shop-prod
+$env:SAM_SHOP_IMAGE="sams-shop:$(git rev-parse HEAD)"
+$env:DATABASE_URL=(Get-Content .env.prod | Where-Object { $_ -match '^DATABASE_URL=' }).Substring(13)
+docker-compose -f compose.yaml up -d
+curl.exe --fail http://127.0.0.1:8080/
+docker-compose -f compose.yaml ps
 ```
 
-Open <http://127.0.0.1:8081> for development and <http://127.0.0.1:8082> for the simulated production configuration.
-
-Stop the containers with:
+Initialize or repeat PostgreSQL seed safely:
 
 ```powershell
-docker rm -f sams-shop-dev sams-shop-prod
+docker-compose -f compose.yaml run --rm init-db
 ```
 
-## Configuration variables
-
-The application reads `APP_ENV`, `SECRET_KEY`, `PORT`, `DATABASE_URL`, `EMAIL_HOST`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, and `LOG_LEVEL` from the environment. See `.env.example`, `.env.dev.example`, and `.env.prod.example` for safe placeholders.
+PostgreSQL and Redis ports are not published publicly; only web port 8080 is published on localhost.

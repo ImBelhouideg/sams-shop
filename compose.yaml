@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:17.6
+    env_file:
+      - .env.prod
+    environment:
+      POSTGRES_DB: sams_shop
+      POSTGRES_USER: sams_shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sams_shop -d sams_shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - sams_shop_net
+
+  redis:
+    image: redis:7.4.2
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - sams_shop_net
+
+  init-db:
+    image: ${SAM_SHOP_IMAGE:?SAM_SHOP_IMAGE is required}
+    env_file:
+      - .env.prod
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      REDIS_URL: redis://redis:6379/0
+      PORT: 8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    command: ["python", "init_db.py"]
+    networks:
+      - sams_shop_net
+
+  web:
+    image: ${SAM_SHOP_IMAGE:?SAM_SHOP_IMAGE is required}
+    env_file:
+      - .env.prod
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      REDIS_URL: redis://redis:6379/0
+      PORT: 8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sams_shop_net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  sams_shop_net:
+    driver: bridge

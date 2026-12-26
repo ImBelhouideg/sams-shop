@@ -1,14 +1,19 @@
 import logging
 import os
-import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal
+from contextlib import contextmanager
+
+import psycopg
+import redis
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
 from config import ConfigError, load_config
+from database import connect, transaction
+from cache import RedisCatalogCache
 
 
 try:
@@ -17,7 +22,7 @@ except ConfigError as exc:
     raise SystemExit(f"Configuration error: {exc}")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = CONFIG.database_path
+DATABASE_URL = CONFIG.database_url
 APP_SECRET = CONFIG.secret_key
 EMAIL_HOST = CONFIG.email_host
 EMAIL_USERNAME = CONFIG.email_username
@@ -27,75 +32,21 @@ PORT = CONFIG.port
 app = Flask(__name__)
 app.config["SECRET_KEY"] = APP_SECRET
 
-# These in-memory dictionaries work only while this one process is running.
-SESSIONS = {}
-CARTS = {}
-
 logging.basicConfig(
-    filename=os.path.join(BASE_DIR, "shop.log"),
     level=getattr(logging, CONFIG.log_level),
     format="%(asctime)s %(levelname)s %(message)s",
 )
 
-SAMPLE_PRODUCTS = [
-    ("Canvas Tote Bag", "A sturdy everyday bag made from natural cotton canvas.", 14.99, "👜"),
-    ("Ceramic Coffee Mug", "A hand-finished mug for your morning coffee or tea.", 12.50, "☕"),
-    ("Desk Plant", "A cheerful, easy-care little plant for your workspace.", 18.00, "🪴"),
-    ("Notebook Set", "Three soft-cover notebooks with smooth, dotted pages.", 9.75, "📓"),
-    ("Wool Blend Socks", "Soft, warm socks in a comfortable everyday fit.", 16.25, "🧦"),
-    ("Pocket Umbrella", "A compact umbrella that is ready for unexpected rain.", 22.00, "☂️"),
-]
+# These in-memory dictionaries work only while this one process is running.
+SESSIONS = {}
+CARTS = {}
+CATALOG_CACHE = RedisCatalogCache(CONFIG.redis_url, CONFIG.cache_ttl, CONFIG.database_url)
 
 
 @contextmanager
 def connect_db():
-    connection = sqlite3.connect(DATABASE)
-    connection.row_factory = sqlite3.Row
-    try:
-        with connection:
-            yield connection
-    finally:
-        connection.close()
-
-
-def initialize_database():
-    with connect_db() as connection:
-        connection.execute(
-            """CREATE TABLE IF NOT EXISTS products (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                description TEXT NOT NULL,
-                price REAL NOT NULL,
-                emoji TEXT NOT NULL
-            )"""
-        )
-        connection.execute(
-            """CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_name TEXT NOT NULL,
-                customer_email TEXT NOT NULL,
-                total REAL NOT NULL,
-                created_at TEXT NOT NULL
-            )"""
-        )
-        connection.execute(
-            """CREATE TABLE IF NOT EXISTS order_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                order_id INTEGER NOT NULL,
-                product_id INTEGER NOT NULL,
-                product_name TEXT NOT NULL,
-                quantity INTEGER NOT NULL,
-                unit_price REAL NOT NULL,
-                FOREIGN KEY (order_id) REFERENCES orders (id),
-                FOREIGN KEY (product_id) REFERENCES products (id)
-            )"""
-        )
-        count = connection.execute("SELECT COUNT(*) FROM products").fetchone()[0]
-        if count == 0:
-            connection.executemany(
-                "INSERT INTO products (name, description, price, emoji) VALUES (?, ?, ?, ?)",
-                SAMPLE_PRODUCTS,
-            )
+    with connect(DATABASE_URL) as connection:
+        yield connection
 
 
 @app.before_request
@@ -117,29 +68,50 @@ def save_session_cookie(response):
 def get_cart_items():
     cart = CARTS.get(g.session_id, {})
     if not cart:
-        return [], 0.0
+        return [], Decimal("0.00")
 
     product_ids = [int(product_id) for product_id in cart]
-    placeholders = ",".join("?" for _ in product_ids)
     with connect_db() as connection:
-        products = connection.execute(
-            f"SELECT * FROM products WHERE id IN ({placeholders})", product_ids
-        ).fetchall()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT * FROM products WHERE id = ANY(%s)", (product_ids,))
+            products = cursor.fetchall()
 
     items = []
-    total = 0.0
+    total = Decimal("0.00")
     for product in products:
         quantity = cart.get(str(product["id"]), 0)
-        line_total = round(product["price"] * quantity, 2)
+        price = Decimal(str(product["price"])).quantize(Decimal("0.01"))
+        line_total = (price * quantity).quantize(Decimal("0.01"))
         items.append({"product": product, "quantity": quantity, "line_total": line_total})
         total += line_total
-    return items, round(total, 2)
+    return items, total.quantize(Decimal("0.01"))
 
 
 @app.get("/")
 def catalog():
-    with connect_db() as connection:
-        products = connection.execute("SELECT * FROM products ORDER BY id").fetchall()
+    products = None
+    try:
+        products = CATALOG_CACHE.get()
+        if products is not None:
+            for product in products:
+                product["price"] = Decimal(str(product["price"]))
+    except redis.RedisError:
+        app.logger.warning("Redis catalog cache unavailable; reading PostgreSQL")
+
+    if products is None:
+        try:
+            with connect_db() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT * FROM products ORDER BY id")
+                    products = cursor.fetchall()
+            try:
+                CATALOG_CACHE.set(products)
+            except redis.RedisError:
+                app.logger.warning("Redis catalog cache unavailable; catalog served from PostgreSQL")
+        except psycopg.Error:
+            app.logger.error("PostgreSQL catalog query failed")
+            return render_template("error.html", message="Catalog temporarily unavailable."), 503
+
     cart_count = sum(CARTS[g.session_id].values())
     return render_template("catalog.html", products=products, cart_count=cart_count)
 
@@ -147,9 +119,11 @@ def catalog():
 @app.post("/cart/add/<int:product_id>")
 def add_to_cart(product_id):
     with connect_db() as connection:
-        product = connection.execute(
-            "SELECT id FROM products WHERE id = ?", (product_id,)
-        ).fetchone()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM products WHERE id = %s", (product_id,)
+            )
+            product = cursor.fetchone()
     if product is None:
         abort(404)
 
@@ -207,20 +181,28 @@ def checkout():
     if not items:
         return render_template("cart.html", items=items, total=total, error="Your cart is empty."), 400
 
-    with connect_db() as connection:
-        cursor = connection.execute(
-            "INSERT INTO orders (customer_name, customer_email, total, created_at) VALUES (?, ?, ?, ?)",
-            (customer_name, customer_email, total, datetime.now().isoformat(timespec="seconds")),
-        )
-        order_id = cursor.lastrowid
-        for item in items:
-            product = item["product"]
-            connection.execute(
-                """INSERT INTO order_items
-                   (order_id, product_id, product_name, quantity, unit_price)
-                   VALUES (?, ?, ?, ?, ?)""",
-                (order_id, product["id"], product["name"], item["quantity"], product["price"]),
-            )
+    with transaction(DATABASE_URL) as connection:
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO orders
+                       (customer_name, customer_email, total, created_at)
+                       VALUES (%s, %s, %s, %s)
+                       RETURNING id""",
+                    (customer_name, customer_email, total, datetime.now().isoformat(timespec="seconds")),
+                )
+                order_id = cursor.fetchone()["id"]
+                for item in items:
+                    product = item["product"]
+                    cursor.execute(
+                        """INSERT INTO order_items
+                           (order_id, product_id, product_name, quantity, unit_price)
+                           VALUES (%s, %s, %s, %s, %s)""",
+                        (order_id, product["id"], product["name"], item["quantity"], Decimal(str(product["price"])).quantize(Decimal("0.01"))),
+                    )
+        except psycopg.Error:
+            app.logger.error("PostgreSQL checkout transaction failed")
+            return render_template("error.html", message="Order could not be placed."), 503
 
     CARTS[g.session_id].clear()
     app.logger.info("Placed order %s for %s", order_id, customer_email)
@@ -235,19 +217,18 @@ def checkout():
 @app.get("/orders/<int:order_id>")
 def order_confirmation(order_id):
     with connect_db() as connection:
-        order = connection.execute(
-            "SELECT * FROM orders WHERE id = ?", (order_id,)
-        ).fetchone()
-        if order is None:
-            abort(404)
-        order_items = connection.execute(
-            "SELECT * FROM order_items WHERE order_id = ? ORDER BY id", (order_id,)
-        ).fetchall()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT * FROM orders WHERE id = %s", (order_id,)
+            )
+            order = cursor.fetchone()
+            if order is None:
+                abort(404)
+            cursor.execute(
+                "SELECT * FROM order_items WHERE order_id = %s ORDER BY id", (order_id,)
+            )
+            order_items = cursor.fetchall()
     return render_template("confirmation.html", order=order, items=order_items)
-
-
-# The database is prepared automatically whenever the application starts.
-initialize_database()
 
 
 if __name__ == "__main__":

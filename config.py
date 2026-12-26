@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 
 class ConfigError(RuntimeError):
@@ -12,7 +13,8 @@ class AppConfig:
     secret_key: str
     port: int
     database_url: str
-    database_path: str
+    redis_url: str
+    cache_ttl: int
     email_host: str
     email_username: str
     email_password: str
@@ -20,22 +22,30 @@ class AppConfig:
 
 
 def parse_database_url(database_url):
-    if not isinstance(database_url, str) or not database_url.startswith("sqlite:"):
-        raise ConfigError("DATABASE_URL must use the sqlite:// URL format")
+    if not isinstance(database_url, str):
+        raise ConfigError("DATABASE_URL is required and must be a PostgreSQL URL")
+    parsed = urlparse(database_url)
+    if parsed.scheme not in {"postgresql", "postgres"}:
+        raise ConfigError("DATABASE_URL must use the postgresql:// URL format")
+    if not parsed.hostname or not parsed.username or not parsed.path or parsed.path == "/":
+        raise ConfigError("DATABASE_URL must include host, user and database name")
+    return {
+        "scheme": parsed.scheme,
+        "host": parsed.hostname,
+        "port": parsed.port or 5432,
+        "database": parsed.path.lstrip("/"),
+    }
 
-    prefix = "sqlite:///"
-    if not database_url.startswith(prefix):
-        raise ConfigError("DATABASE_URL must use the sqlite:/// URL format")
 
-    path = database_url[len(prefix):]
-    if not path:
-        raise ConfigError("DATABASE_URL must include a SQLite database path")
-
-    if path == "/" or path.startswith("/"):
-        return path
-    if path.startswith("./"):
-        return os.path.abspath(path)
-    return os.path.abspath(path)
+def parse_redis_url(redis_url):
+    if not isinstance(redis_url, str):
+        raise ConfigError("REDIS_URL is required")
+    parsed = urlparse(redis_url)
+    if parsed.scheme not in {"redis", "rediss"}:
+        raise ConfigError("REDIS_URL must use redis:// or rediss://")
+    if not parsed.hostname:
+        raise ConfigError("REDIS_URL must include a Redis host")
+    return parsed
 
 
 def load_config(environ=None):
@@ -51,9 +61,8 @@ def load_config(environ=None):
     if app_env == "prod" and len(secret_key) < 32:
         raise ConfigError("SECRET_KEY must contain at least 32 characters in prod")
 
-    raw_port = source.get("PORT", "")
     try:
-        port = int(raw_port)
+        port = int(source.get("PORT", ""))
     except (TypeError, ValueError):
         raise ConfigError("PORT must be an integer between 1 and 65535")
     if not 1 <= port <= 65535:
@@ -62,7 +71,19 @@ def load_config(environ=None):
     database_url = source.get("DATABASE_URL", "")
     if not database_url:
         raise ConfigError("Missing required environment variable: DATABASE_URL")
-    database_path = parse_database_url(database_url)
+    parse_database_url(database_url)
+
+    redis_url = source.get("REDIS_URL", "")
+    if not redis_url:
+        raise ConfigError("Missing required environment variable: REDIS_URL")
+    parse_redis_url(redis_url)
+
+    try:
+        cache_ttl = int(source.get("CACHE_TTL", "60"))
+    except (TypeError, ValueError):
+        raise ConfigError("CACHE_TTL must be a positive integer")
+    if cache_ttl <= 0:
+        raise ConfigError("CACHE_TTL must be a positive integer")
 
     log_level = source.get("LOG_LEVEL", "INFO").strip().upper()
     if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
@@ -73,7 +94,8 @@ def load_config(environ=None):
         secret_key=secret_key,
         port=port,
         database_url=database_url,
-        database_path=database_path,
+        redis_url=redis_url,
+        cache_ttl=cache_ttl,
         email_host=source.get("EMAIL_HOST", ""),
         email_username=source.get("EMAIL_USERNAME", ""),
         email_password=source.get("EMAIL_PASSWORD", ""),

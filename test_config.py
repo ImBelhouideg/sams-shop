@@ -1,6 +1,6 @@
 import unittest
 
-from config import ConfigError, load_config, parse_database_url
+from config import ConfigError, load_config, parse_database_url, parse_redis_url
 
 
 class ConfigTests(unittest.TestCase):
@@ -9,7 +9,9 @@ class ConfigTests(unittest.TestCase):
             "APP_ENV": "dev",
             "SECRET_KEY": "test-development-secret",
             "PORT": "8081",
-            "DATABASE_URL": "sqlite:////tmp/sams-shop-test.db",
+            "DATABASE_URL": "postgresql://lab:password@postgres:5432/sams_shop_test",
+            "REDIS_URL": "redis://redis:6379/15",
+            "CACHE_TTL": "60",
             "EMAIL_HOST": "EMAIL_HOST_PLACEHOLDER",
             "EMAIL_USERNAME": "EMAIL_USERNAME_PLACEHOLDER",
             "EMAIL_PASSWORD": "EMAIL_PASSWORD_PLACEHOLDER",
@@ -46,9 +48,17 @@ class ConfigTests(unittest.TestCase):
             load_config(environment)
 
     def test_database_url_parsing(self):
-        self.assertEqual(parse_database_url("sqlite:////tmp/shop.db"), "/tmp/shop.db")
-        with self.assertRaisesRegex(ConfigError, "DATABASE_URL"):
-            parse_database_url("postgresql://user:password@example.test/shop")
+        parsed = parse_database_url("postgresql://lab:password@postgres:5432/sams_shop_test")
+        self.assertEqual(parsed["host"], "postgres")
+        self.assertEqual(parsed["database"], "sams_shop_test")
+        with self.assertRaisesRegex(ConfigError, "postgresql"):
+            parse_database_url("sqlite:////tmp/shop.db")
+
+    def test_redis_url_parsing(self):
+        parsed = parse_redis_url("redis://redis:6379/15")
+        self.assertEqual(parsed.hostname, "redis")
+        with self.assertRaisesRegex(ConfigError, "REDIS_URL"):
+            parse_redis_url("http://redis:6379")
 
 
 if __name__ == "__main__":
