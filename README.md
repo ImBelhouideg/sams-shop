@@ -46,3 +46,23 @@ docker-compose -f compose.yaml down
 ```
 
 PostgreSQL and Redis remain private to the Compose network. Nginx publishes only `127.0.0.1:8080`. Sessions and carts are shared through Redis; catalog data is cached separately.
+
+## Build and deploy asynchronous workers
+
+```powershell
+.\scripts\build.ps1
+Get-Content .env.prod | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
+$env:SAM_SHOP_IMAGE="sams-shop:$(git rev-parse HEAD)"
+docker-compose -f compose.yaml up -d --scale web=2 --scale worker=1
+curl.exe --fail http://127.0.0.1:8080/health/live
+curl.exe --fail http://127.0.0.1:8080/health/ready
+
+# Independent worker scaling
+docker-compose -f compose.yaml up -d --scale worker=2
+
+# Warm shutdown
+docker stop --time 45 lab4-twelve-factor-app-worker-1
+docker start lab4-twelve-factor-app-worker-1
+```
+
+The web processes publish PostgreSQL outbox events; dispatchers publish Celery tasks; Celery workers simulate notifications with a five-second task delay.
