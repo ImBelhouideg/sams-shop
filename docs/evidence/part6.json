@@ -1,0 +1,270 @@
+{
+  "revision": "401581faee1ce0ddbc6294d7a34d916643664f04",
+  "image": "sha256:9e628f419bfbb55ff5f9dfd0cb000fd15506da0dbbf8dc2be65c66406504f139",
+  "initial": {
+    "head": "1a16c1e",
+    "gitStatus": "",
+    "commits": 21,
+    "remotes": 0,
+    "tracked": 57
+  },
+  "fresh": {
+    "project": "audit652523a1ae839",
+    "image": "sha256:66211e85e90b6fc2b38613acaf509faa0741a210623a6c578f85ae0578610537",
+    "bytes": 67589673,
+    "pins": 30,
+    "exits": {
+      "build": 0,
+      "release": 0,
+      "run": 0,
+      "pip": 0
+    },
+    "port": 8797,
+    "http": [
+      200,
+      200,
+      200
+    ]
+  },
+  "parity": {
+    "devOrder": "87dbb7115d1ab48db7eda378208ecad2",
+    "checkout": 302,
+    "completed": 1,
+    "prodMatches": 0,
+    "stdoutJSON": [
+      25,
+      41,
+      46,
+      3,
+      5
+    ],
+    "native": [
+      9,
+      2,
+      2,
+      0,
+      0
+    ],
+    "events": [
+      [
+        "nginx",
+        "http_completed",
+        "7f270ee415eb"
+      ],
+      [
+        "web",
+        "checkout_succeeded",
+        "baf609b00b9d"
+      ],
+      [
+        "dispatcher",
+        "outbox_published",
+        "40372851fb13-1"
+      ],
+      [
+        "worker",
+        "notification_completed",
+        "674d9b1c1e51-7"
+      ]
+    ],
+    "GET": [
+      [
+        "901736963062",
+        "fc321f3c55dfa02f3efd4daaebff1617"
+      ],
+      [
+        "baf609b00b9d",
+        "4a4942e681ab3b9e57cb118ef01ca641"
+      ]
+    ]
+  },
+  "failure": {
+    "project": "audit68f9907e07502",
+    "startup_ms": {
+      "web": [
+        5687,
+        6250,
+        5812
+      ],
+      "dispatcher": [
+        5000,
+        5766,
+        4578
+      ],
+      "worker": [
+        6515,
+        5828,
+        7937
+      ]
+    },
+    "grace": {
+      "checkout": "a1989915a02045c98389f08d9f6dfbcd",
+      "ms": 2469,
+      "status": 302,
+      "exit": 0,
+      "survivor": "1c62182a7ead",
+      "cart": 200
+    },
+    "replica": {
+      "duration_ms": 21328,
+      "gap_ms": 266,
+      "total": 180,
+      "ok": 179,
+      "connections": 0,
+      "stopped": {
+        "d7cc262e05e3": 13,
+        "fc9389b3d703": 8
+      },
+      "survivor": {
+        "1c62182a7ead": 78,
+        "e1f6d10aff9d": 80
+      },
+      "error": {
+        "timestamp": "2026-12-26T21:58:47+00:00",
+        "request_id": "fcd28c8d806cc3d4b8bc579fef00100e",
+        "method": "GET",
+        "path": "/cart",
+        "status_code": 502,
+        "duration_s": 0.069,
+        "diagnostic": "Connection reset by peer while reading response header from upstream"
+      }
+    },
+    "kill": {
+      "order": 5,
+      "exit": 137,
+      "unacked": [
+        1,
+        1,
+        0
+      ],
+      "publicationAttempts": 1,
+      "processingAttempts": 2,
+      "fromKill_ms": 99765,
+      "fromRestart_ms": 98672
+    },
+    "broker": {
+      "order": 6,
+      "checkout": 302,
+      "http_ms": 93,
+      "correlation": "ad297b493ad14b3686543496e4d25148",
+      "outbox": [
+        "pending:0",
+        "publishing:1",
+        "pending:1",
+        "published:2"
+      ],
+      "published_ms": 1094,
+      "completed_ms": 17672,
+      "orders": 6,
+      "completed": 6
+    }
+  },
+  "scale": {
+    "project": "audit682cc7a76194b",
+    "swaps": [
+      "Only-A",
+      "Only-B",
+      "Only-A"
+    ],
+    "orders": [
+      1,
+      0
+    ],
+    "direct": "0.0.0.0:8798",
+    "http": [
+      200,
+      200,
+      200
+    ],
+    "catalogKeys": 2,
+    "sessionKeys": 104,
+    "cartKeys": 1,
+    "quantity": 3,
+    "cartBefore": [
+      "d43d5897fb39",
+      "0c7d8f1b9b49"
+    ],
+    "cartAfter": [
+      "4e9b727c7cfe",
+      "f88ffb8f40d8"
+    ],
+    "admin": {
+      "version": "0002",
+      "xmin": "739",
+      "products": 6,
+      "exit": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "clients": 4,
+    "web": [
+      {
+        "median_ms": 16,
+        "max_ms": 47,
+        "replicas": [
+          {
+            "8f1fb3874540": 22,
+            "d43d5897fb39": 26
+          }
+        ]
+      },
+      {
+        "median_ms": 16,
+        "max_ms": 47,
+        "replicas": [
+          {
+            "8f1fb3874540": 12,
+            "d43d5897fb39": 12
+          },
+          {
+            "0c7d8f1b9b49": 11,
+            "89d2162e8d59": 13
+          }
+        ]
+      },
+      {
+        "median_ms": 31,
+        "max_ms": 79,
+        "replicas": [
+          {
+            "4e9b727c7cfe": 7,
+            "db30e2fc70c4": 9
+          },
+          {
+            "5512b99b9be3": 10,
+            "f88ffb8f40d8": 6
+          },
+          {
+            "2008e126c206": 11,
+            "2d7f68ddfc32": 5
+          }
+        ]
+      }
+    ],
+    "workerCompleted": [
+      4,
+      4
+    ],
+    "checkout_ms": [
+      94,
+      125,
+      141,
+      125,
+      109,
+      78,
+      94,
+      93
+    ]
+  },
+  "regression": {
+    "passed": 40,
+    "durations_s": [
+      28.739,
+      26.199
+    ]
+  }
+}

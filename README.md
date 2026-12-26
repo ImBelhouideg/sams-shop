@@ -52,3 +52,17 @@ docker-compose --env-file .env.dev -p shop5dev up -d --scale web=2 --scale worke
 ```
 
 Les ports PostgreSQL et Redis restent privés. Les sessions, paniers et données de cache utilisent Redis, la commande et l’événement sont écrits dans une même transaction PostgreSQL. Le dispatcher publie dans Celery. Voir les [mesures de disponibilité de la partie 4](docs/part5-asynchronous-disposability.md) et les [résultats de la partie 5](docs/part5-parity-logs-admin.md).
+
+## Partie 6 — Validation expérimentale
+
+[Rapport](docs/part6-validation.md) · [Matrice des douze facteurs](docs/compliance-matrix.md) · [Mesures](docs/evidence/part6.json)
+
+Depuis la racine, utiliser l’environnement Python installé plus haut, Docker Desktop, les deux projets de la partie 5 et l’image de livraison d’origine. La sonde vérifie son identifiant exact. Une reconstruction locale peut avoir un autre identifiant. Le clone de contrôle est construit sous un nom distinct. Réserver 15432, 16379, 19100–19105 et 19111–19113 sur la boucle locale. Ne pas lancer deux validations en parallèle.
+
+```powershell
+$validate = '.\scripts\validate.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $validate -DevOrder -InjectFailures
+$LASTEXITCODE
+```
+
+`-DevOrder` crée une commande synthétique persistante dans shop5dev. `-InjectFailures` autorise les arrêts de processus et du broker dans un projet jetable uniquement. Sans ces options, la validation complète signale une couverture partielle. Les sondes HTTP peuvent créer des sessions et alimenter le cache. Aucun changement de données métier historiques. Les étapes sélectionnables avec `-Only` sont détaillées dans le rapport. Sorties 0 si les contrôles demandés réussissent, 1 sur erreur, 2 pour une validation partielle. Le résultat observé au facteur 9 correspond à 2.
