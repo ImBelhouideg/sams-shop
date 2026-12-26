@@ -96,3 +96,57 @@ Les `.env` réels sont ignorés. Les volumes PostgreSQL/Redis sont des volumes D
 - Psycopg 3.3.11: https://www.psycopg.org/psycopg3/docs/
 - redis-py 8.2.1: https://redis.readthedocs.io/
 - Docker Compose: https://docs.docker.com/compose/
+
+## Résultats réels vérifiés
+
+### Docker image
+
+```text
+Tag: sams-shop:0efe171e9c119e5c729d01e5ef1256f9a6f957fe
+Image ID: sha256:3a8fa012786d3b9db47c0239c1c25f479279dcd599c479b16bf57f71976d308c
+Size: 54518201 bytes / 51.99 MiB
+OCI revision: 0efe171e9c119e5c729d01e5ef1256f9a6f957fe
+```
+
+### Compose
+
+PostgreSQL 17.6, Redis 7.4.2 et web ont démarré avec Docker Compose standalone. PostgreSQL et Redis ont été healthy. La requête du catalogue a retourné HTTP 200 sur `127.0.0.1:8080`. Le conteneur web utilise `uid=100(appuser)`.
+
+```text
+Postgres: Up (healthy)
+Redis: Up (healthy)
+Web: Up, 127.0.0.1:8080->8080/tcp
+Product count: 6
+Redis ping: PONG
+Catalog key: sams-shop:<database-namespace>:catalog:v1
+```
+
+Un checkout avec une session a créé une commande et une ligne dans PostgreSQL. Après redémarrage du seul conteneur web, le catalogue retournait HTTP 200 et les compteurs PostgreSQL restaient à une commande et une ligne.
+
+### Swap Test réel
+
+Deux PostgreSQL indépendants ont été initialisés avec des volumes Docker distincts :
+
+```text
+Database A product: SWAP_TEST_PRODUCT_A
+Database B product: SWAP_TEST_PRODUCT_B
+Image A: sha256:3a8fa012786d3b9db47c0239c1c25f479279dcd599c479b16bf57f71976d308c
+Image B: sha256:3a8fa012786d3b9db47c0239c1c25f479279dcd599c479b16bf57f71976d308c
+Back to A: SWAP_TEST_PRODUCT_A present, no SWAP_TEST_PRODUCT_B present
+```
+
+Le conteneur web a été recréé pour changer seulement `DATABASE_URL`. Aucun rebuild n'a été effectué. Les clés Redis ont utilisé un namespace dérivé de la URL PostgreSQL, empêchant que le catalogue A soit renvoyé depuis Redis lorsqu'on bascule sur B.
+
+## Commandes reproductibles principales
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\scripts\build.ps1
+Get-Content .env.prod | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process') } }
+$env:SAM_SHOP_IMAGE="sams-shop:$(git rev-parse HEAD)"
+docker-compose -f compose.yaml up -d
+docker-compose -f compose.yaml ps
+curl.exe --fail --silent --show-error --output NUL --write-out "%{http_code}`n" http://127.0.0.1:8080/
+```
+
+## Références officielles
