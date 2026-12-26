@@ -13,6 +13,18 @@ $prodSecret = New-RandomSecret
 $devPostgresPassword = New-RandomSecret
 $prodPostgresPassword = New-RandomSecret
 
+$existingPostgres = docker ps -aq --filter "name=lab4-twelve-factor-app-postgres-1"
+if ($existingPostgres) {
+    $envLines = docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' 'lab4-twelve-factor-app-postgres-1'
+    foreach ($line in $envLines) {
+        if ($line -match '^POSTGRES_PASSWORD=(.*)$') { $existingPassword = $matches[1] }
+    }
+    if ($existingPassword) {
+        $devPostgresPassword = $existingPassword
+        $prodPostgresPassword = $existingPassword
+    }
+}
+
 $devTemp = "{0}.tmp-{1}" -f '.env.dev', ([guid]::NewGuid().ToString("N"))
 Set-Content -Encoding UTF8 $devTemp @"
 APP_ENV=dev
@@ -29,6 +41,12 @@ EMAIL_HOST=EMAIL_HOST_PLACEHOLDER
 EMAIL_USERNAME=EMAIL_USERNAME_PLACEHOLDER
 EMAIL_PASSWORD=EMAIL_PASSWORD_PLACEHOLDER
 LOG_LEVEL=DEBUG
+CELERY_BROKER_URL=redis://redis:6379/1
+CELERY_WORKER_CONCURRENCY=2
+CELERY_TASK_MAX_RETRIES=3
+CELERY_TASK_RETRY_DELAY=5
+CELERY_VISIBILITY_TIMEOUT=300
+EMAIL_SIMULATION_DELAY=5
 "@
 Move-Item -Force $devTemp .env.dev
 
@@ -48,6 +66,12 @@ EMAIL_HOST=EMAIL_HOST_PLACEHOLDER
 EMAIL_USERNAME=EMAIL_USERNAME_PLACEHOLDER
 EMAIL_PASSWORD=EMAIL_PASSWORD_PLACEHOLDER
 LOG_LEVEL=INFO
+CELERY_BROKER_URL=redis://redis:6379/1
+CELERY_WORKER_CONCURRENCY=2
+CELERY_TASK_MAX_RETRIES=3
+CELERY_TASK_RETRY_DELAY=5
+CELERY_VISIBILITY_TIMEOUT=300
+EMAIL_SIMULATION_DELAY=5
 "@
 Move-Item -Force $prodTemp .env.prod
 

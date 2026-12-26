@@ -19,6 +19,12 @@ class ConfigTests(unittest.TestCase):
             "EMAIL_USERNAME": "EMAIL_USERNAME_PLACEHOLDER",
             "EMAIL_PASSWORD": "EMAIL_PASSWORD_PLACEHOLDER",
             "LOG_LEVEL": "DEBUG",
+            "CELERY_BROKER_URL": "redis://redis:6379/1",
+            "CELERY_WORKER_CONCURRENCY": "2",
+            "CELERY_TASK_MAX_RETRIES": "3",
+            "CELERY_TASK_RETRY_DELAY": "5",
+            "CELERY_VISIBILITY_TIMEOUT": "300",
+            "EMAIL_SIMULATION_DELAY": "5",
         }
 
     def test_missing_required_configuration(self):

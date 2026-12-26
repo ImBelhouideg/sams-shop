@@ -221,6 +221,22 @@ def checkout():
                             (order_id, product["id"], product["name"], item["quantity"],
                              Decimal(str(product["price"])).quantize(Decimal("0.01"))),
                         )
+                    notification_id = uuid.uuid4().hex
+                    cursor.execute(
+                        """INSERT INTO notifications (notification_id, order_id, status)
+                           VALUES (%s, %s, 'pending')
+                           ON CONFLICT (order_id) DO NOTHING""",
+                        (notification_id, order_id),
+                    )
+                    cursor.execute("SELECT notification_id FROM notifications WHERE order_id = %s", (order_id,))
+                    persisted_notification = cursor.fetchone()
+                    notification_id = persisted_notification["notification_id"]
+                    cursor.execute(
+                        """INSERT INTO outbox_events (event_id, notification_id, status)
+                           VALUES (%s, %s, 'pending')
+                           ON CONFLICT (notification_id) DO NOTHING""",
+                        (uuid.uuid4().hex, notification_id),
+                    )
                 else:
                     cursor.execute("SELECT id FROM orders WHERE idempotency_key = %s", (idempotency_key,))
                     existing = cursor.fetchone()
@@ -238,7 +254,6 @@ def checkout():
         app.logger.error("Order committed but Redis cart cleanup failed")
 
     app.logger.info("Placed order %s", order_id)
-    time.sleep(5)
     return redirect(url_for("order_confirmation", order_id=order_id))
 
 

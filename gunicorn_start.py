@@ -18,6 +18,10 @@ os.execvp(
         f"0.0.0.0:{config.port}",
         "--workers",
         str(config.web_concurrency),
+        "--graceful-timeout",
+        "30",
+        "--timeout",
+        "30",
         "app:app",
     ],
 )

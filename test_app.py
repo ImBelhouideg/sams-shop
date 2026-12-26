@@ -11,6 +11,12 @@ os.environ["DATABASE_URL"] = "postgresql://sams_shop_test:test-only-password@127
 os.environ["REDIS_URL"] = "redis://127.0.0.1:16379/15"
 os.environ["CACHE_TTL"] = "60"
 os.environ["LOG_LEVEL"] = "INFO"
+os.environ["CELERY_BROKER_URL"] = "redis://127.0.0.1:16379/1"
+os.environ["CELERY_WORKER_CONCURRENCY"] = "2"
+os.environ["CELERY_TASK_MAX_RETRIES"] = "3"
+os.environ["CELERY_TASK_RETRY_DELAY"] = "1"
+os.environ["CELERY_VISIBILITY_TIMEOUT"] = "300"
+os.environ["EMAIL_SIMULATION_DELAY"] = "5"
 
 import app as shop
 import psycopg
@@ -49,24 +55,28 @@ class ShopFunctionalTests(unittest.TestCase):
 
     def test_checkout_saves_order_and_shows_confirmation(self):
         self.client.post("/cart/add/2")
-        with patch.object(shop.time, "sleep") as sleep:
-            response = self.client.post(
-                "/checkout",
-                data={"customer_name": "Taylor", "customer_email": "taylor@example.test"},
-                follow_redirects=True,
-            )
+        response = self.client.post(
+            "/checkout",
+            data={"customer_name": "Taylor", "customer_email": "taylor@example.test"},
+            follow_redirects=True,
+        )
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Your order is in!", response.get_data(as_text=True))
-        sleep.assert_called_once_with(5)
         with psycopg.connect(shop.DATABASE_URL, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT COUNT(*) AS count FROM orders")
                 order_count = cursor.fetchone()["count"]
                 cursor.execute("SELECT COUNT(*) AS count FROM order_items")
                 item_count = cursor.fetchone()["count"]
+                cursor.execute("SELECT COUNT(*) AS count FROM notifications")
+                notification_count = cursor.fetchone()["count"]
+                cursor.execute("SELECT COUNT(*) AS count FROM outbox_events")
+                outbox_count = cursor.fetchone()["count"]
         self.assertEqual(order_count, 1)
         self.assertEqual(item_count, 1)
+        self.assertEqual(notification_count, 1)
+        self.assertEqual(outbox_count, 1)
 
     def test_checkout_rejects_empty_cart(self):
         response = self.client.post(

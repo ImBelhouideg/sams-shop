@@ -26,6 +26,10 @@ COPY init_db.py ./init_db.py
 COPY gunicorn_start.py ./gunicorn_start.py
 COPY static ./static
 COPY templates ./templates
+COPY celery_app.py ./celery_app.py
+COPY tasks.py ./tasks.py
+COPY dispatcher.py ./dispatcher.py
+COPY state_store.py ./state_store.py
 
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup --home /app appuser \
     && chown -R appuser:appgroup /app

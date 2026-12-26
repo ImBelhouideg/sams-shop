@@ -47,6 +47,32 @@ def initialize_database(database_url):
                     unit_price NUMERIC(12, 2) NOT NULL
                 )
             """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    notification_id TEXT PRIMARY KEY,
+                    order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    started_at TIMESTAMPTZ,
+                    completed_at TIMESTAMPTZ,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    error TEXT
+                )
+            """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS outbox_events (
+                    event_id TEXT PRIMARY KEY,
+                    notification_id TEXT NOT NULL UNIQUE REFERENCES notifications(notification_id),
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    dispatcher_id TEXT,
+                    leased_until TIMESTAMPTZ,
+                    published_at TIMESTAMPTZ,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events(status, created_at)")
             cursor.executemany("""
                 INSERT INTO products (name, description, price, emoji)
                 VALUES (%s, %s, %s, %s)

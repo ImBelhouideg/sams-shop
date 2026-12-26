@@ -18,6 +18,12 @@ class AppConfig:
     session_ttl: int
     cart_ttl: int
     web_concurrency: int
+    celery_broker_url: str
+    celery_worker_concurrency: int
+    celery_task_max_retries: int
+    celery_task_retry_delay: int
+    celery_visibility_timeout: int
+    email_simulation_delay: int
     email_host: str
     email_username: str
     email_password: str
@@ -93,11 +99,31 @@ def load_config(environ=None):
         cart_ttl = int(source.get("CART_TTL", "604800"))
         web_concurrency = int(source.get("WEB_CONCURRENCY", "2"))
     except (TypeError, ValueError):
-        raise ConfigError("SESSION_TTL, CART_TTL and WEB_CONCURRENCY must be positive integers")
+        raise ConfigError("SESSION_TTL, CART_TTL, WEB_CONCURRENCY must be positive integers")
     if session_ttl <= 0 or cart_ttl <= 0:
         raise ConfigError("SESSION_TTL and CART_TTL must be positive integers")
     if not 1 <= web_concurrency <= 64:
         raise ConfigError("WEB_CONCURRENCY must be an integer between 1 and 64")
+
+    celery_broker_url = source.get("CELERY_BROKER_URL", "")
+    if not celery_broker_url:
+        raise ConfigError("Missing required environment variable: CELERY_BROKER_URL")
+    parsed_broker = urlparse(celery_broker_url)
+    if parsed_broker.scheme not in {"redis", "rediss"}:
+        raise ConfigError("CELERY_BROKER_URL must use redis:// or rediss://")
+
+    try:
+        celery_worker_concurrency = int(source.get("CELERY_WORKER_CONCURRENCY", "2"))
+        celery_task_max_retries = int(source.get("CELERY_TASK_MAX_RETRIES", "3"))
+        celery_task_retry_delay = int(source.get("CELERY_TASK_RETRY_DELAY", "5"))
+        celery_visibility_timeout = int(source.get("CELERY_VISIBILITY_TIMEOUT", "300"))
+        email_simulation_delay = int(source.get("EMAIL_SIMULATION_DELAY", "5"))
+    except (TypeError, ValueError):
+        raise ConfigError("Celery numeric configuration values must be integers")
+    if celery_worker_concurrency < 1 or celery_task_max_retries < 0:
+        raise ConfigError("Invalid Celery worker or retry configuration")
+    if celery_task_retry_delay < 1 or celery_visibility_timeout < 30 or email_simulation_delay < 0:
+        raise ConfigError("Invalid Celery delay or visibility timeout configuration")
 
     log_level = source.get("LOG_LEVEL", "INFO").strip().upper()
     if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
@@ -113,6 +139,12 @@ def load_config(environ=None):
         session_ttl=session_ttl,
         cart_ttl=cart_ttl,
         web_concurrency=web_concurrency,
+        celery_broker_url=celery_broker_url,
+        celery_worker_concurrency=celery_worker_concurrency,
+        celery_task_max_retries=celery_task_max_retries,
+        celery_task_retry_delay=celery_task_retry_delay,
+        celery_visibility_timeout=celery_visibility_timeout,
+        email_simulation_delay=email_simulation_delay,
         email_host=source.get("EMAIL_HOST", ""),
         email_username=source.get("EMAIL_USERNAME", ""),
         email_password=source.get("EMAIL_PASSWORD", ""),

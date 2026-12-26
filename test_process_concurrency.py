@@ -15,6 +15,12 @@ os.environ["SESSION_TTL"] = "86400"
 os.environ["CART_TTL"] = "604800"
 os.environ["WEB_CONCURRENCY"] = "2"
 os.environ["LOG_LEVEL"] = "INFO"
+os.environ["CELERY_BROKER_URL"] = "redis://127.0.0.1:16379/1"
+os.environ["CELERY_WORKER_CONCURRENCY"] = "2"
+os.environ["CELERY_TASK_MAX_RETRIES"] = "3"
+os.environ["CELERY_TASK_RETRY_DELAY"] = "1"
+os.environ["CELERY_VISIBILITY_TIMEOUT"] = "300"
+os.environ["EMAIL_SIMULATION_DELAY"] = "5"
 
 import app as shop
 
