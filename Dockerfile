@@ -1,4 +1,4 @@
-FROM python:3.12.10-slim@sha256:97983fa8cc88343512862c62307159a82261c3528dc025f79e5a3f7af43e50b4
+FROM python:3.15.3-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 # Target only installed packages with actionable HIGH/CRITICAL baseline findings.
 RUN sed -i 's/http:/https:/g' /etc/apt/sources.list.d/debian.sources \
