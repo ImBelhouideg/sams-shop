@@ -34,7 +34,7 @@ htmlcov
 .coverage
 test-results
 
-# Documentation can remain in the build context; explicitly exclude only generated artifacts
+# Exclude evidence, local state and CI tools from the build context
 backups/
 *.dump
 *.sql
