@@ -46,3 +46,13 @@ backups/
 *.dump
 *.sql
 *.jsonl
+*.tar
+*.tar.gz
+*.oci
+*.tgz
+*.bak
+*.backup
+*.tmp
+.audit/
+*.env
+*.zip
