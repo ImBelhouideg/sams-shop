@@ -1,0 +1,29 @@
+{
+  "revision": "fb2831e577e5885a22ad38a255f09efa65c61c38",
+  "build_exit": 0,
+  "pip_check_exit": 0,
+  "smoke_exit": 0,
+  "trivy_policy_exit": 0,
+  "archive_manifest_config_match": true,
+  "attempts": [
+    {
+      "exit": 1,
+      "stage": "wait for notification 5 after worker kill",
+      "error": "TimeoutError",
+      "clock_discontinuity_observed": true,
+      "cleanup_exit": 0
+    },
+    {
+      "exit": 0,
+      "graceful_exit": 0,
+      "replica_http_200": 180,
+      "worker_kill_exit": 137,
+      "recovered_ms": 38735,
+      "notification_attempts": 2,
+      "broker_publish_attempts": 2,
+      "orders": 6,
+      "notifications_completed": 6,
+      "cleanup_exit": 0
+    }
+  ]
+}

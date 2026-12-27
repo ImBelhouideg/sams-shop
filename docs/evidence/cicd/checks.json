@@ -1,0 +1,12 @@
+{
+  "gitleaks": "zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9",
+  "actionlint": "rhysd/actionlint:1.7.9@sha256:a0383f60d92601e2694e24b24d37df7b6a40bed7cedbc447611c50009bf02d94",
+  "head": "fb2831e577e5885a22ad38a255f09efa65c61c38",
+  "commits": 26,
+  "exit": {
+    "workflow": 0,
+    "staged": 0,
+    "tracked": 0,
+    "history": 0
+  }
+}

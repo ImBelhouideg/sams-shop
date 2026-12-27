@@ -1,0 +1,115 @@
+{
+  "revision": "fb2831e577e5885a22ad38a255f09efa65c61c38",
+  "image": "sha256:2f3d163f41944885211f9d32c876e640a195e8896e3253f6bb744be9b3a1225f",
+  "exit": 0,
+  "trials": [
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 234,
+      "exit": 0
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 391,
+      "exit": 137
+    },
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 360,
+      "exit": 0
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 172,
+      "exit": 137
+    },
+    {
+      "mode": "stop",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 282,
+      "exit": 0
+    },
+    {
+      "mode": "kill",
+      "attempted": 180,
+      "success": 180,
+      "bad_gateway": 0,
+      "other": 0,
+      "connection": 0,
+      "preserved": true,
+      "orders": 1,
+      "recovered": true,
+      "gap_ms": 281,
+      "exit": 137
+    }
+  ],
+  "redis": {
+    "recovery_ms": 531,
+    "cart": true,
+    "previous": true,
+    "new_completed": true,
+    "http": {
+      "live": 200,
+      "ready": 503,
+      "catalog": 503,
+      "new": 503,
+      "cart": 503,
+      "update": 503,
+      "checkout": 503
+    }
+  },
+  "postgres": {
+    "recovery_ms": 1079,
+    "cart": true,
+    "previous": true,
+    "new_completed": true,
+    "http": {
+      "live": 200,
+      "ready": 503,
+      "catalog": 200,
+      "new": 200,
+      "cart": 503,
+      "update": 302,
+      "checkout": 503
+    }
+  }
+}

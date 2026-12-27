@@ -1,5 +1,28 @@
 # Sam's Shop
 
+## CI et livraison GHCR
+
+Le [guide de livraison](docs/part7-cicd.md) détaille les commandes PowerShell, le graphe des jobs et les [preuves locales](docs/evidence/cicd/). Le workflow [ci.yml](.github/workflows/ci.yml) lance Gitleaks, les tests et pip-audit en parallèle. Il construit ensuite une image, contrôle son archive avec Trivy, génère le SBOM CycloneDX et exerce deux configurations isolées. La [politique de sécurité](SECURITY.md) précise les blocages et la procédure de signalement.
+
+Pour reproduire la validation sur un commit propre après l’installation ci-dessus, lancer les commandes suivantes dans PowerShell avec Docker Desktop en mode Linux. Arrêter au premier échec.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip check
+& $py ci/checks.py
+& $py ci/tests_ci.py
+& $py -m venv .release/audit
+.\.release\audit\Scripts\python.exe -m pip install -r ci/requirements.txt
+.\.release\audit\Scripts\python.exe ci/audit.py
+.\scripts\build.ps1
+$sha = git rev-parse HEAD
+docker save -o .release/ci/image.tar "sams-shop:$sha"
+& $py ci/scan.py
+& $py ci/smoke.py "sams-shop:$sha" $sha
+```
+
+Après accord du propriétaire, suivre la [création privée et le premier push](docs/part7-cicd.md#point-darrêt-github). Garder ENABLE_GHCR désactivé pendant la première CI. Protéger master, les tags et l’environnement ghcr. Accorder contents en lecture, packages en écriture au seul job publish et packages en lecture à verify. Le jeton éphémère GitHub suffit au workflow. Une fois la livraison autorisée, consulter le résumé publish, utiliser `docker pull $ref` avec la référence complète `ghcr.io/propriétaire/dépôt@sha256…` et exécuter `& $py ci/smoke.py $ref $sha` avec le SHA Git publié. Le guide précise comment obtenir ces variables et se connecter au paquet privé.
+
 ## Installation et tests
 
 Depuis la racine, utiliser PowerShell, Python 3.12, Docker Desktop et `docker-compose` v5.1.4. Libérer les ports de test 15432 et 16379 ou attendre la fin du processus qui les utilise. Le lanceur crée ses propres conteneurs jetables et ne touche pas aux services déjà présents.
